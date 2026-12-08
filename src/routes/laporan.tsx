@@ -195,7 +195,7 @@ function ReportsPage() {
         {!ready ? <div className="p-6 text-sm text-muted-foreground">Memuat data transaksi…</div> : rows.length === 0 ? <EmptyText ready={ready} /> : (
           <Table>
             <TableHeader><TableRow>
-              <TableHead className="pl-4">ID Transaksi</TableHead><TableHead>Tanggal bayar</TableHead><TableHead>Tamu</TableHead><TableHead>Kamar</TableHead><TableHead>Jenis</TableHead><TableHead>Metode</TableHead><TableHead className="pr-4 text-right">Jumlah</TableHead>
+              <TableHead className="pl-4">ID Transaksi</TableHead><TableHead>Tanggal bayar</TableHead><TableHead>Tamu</TableHead><TableHead>Kode booking</TableHead><TableHead>Kamar</TableHead><TableHead>Jenis pembayaran</TableHead><TableHead>Jenis sewa</TableHead><TableHead>Metode</TableHead><TableHead className="pr-4 text-right">Jumlah</TableHead>
             </TableRow></TableHeader>
             <TableBody>{rows.map((p) => {
               const booking = bookings.find((b) => b.id === p.bookingId)
@@ -203,9 +203,11 @@ function ReportsPage() {
               return <TableRow key={p.id}>
                 <TableCell className="pl-4 font-mono text-xs">{p.code}</TableCell>
                 <TableCell className="text-xs">{formatDateTime(p.paidAt)}</TableCell>
-                <TableCell className="font-semibold">{booking?.guestName ?? '-' }<div className="text-xs font-normal text-muted-foreground">{booking?.code ?? ''}</div></TableCell>
+                <TableCell className="font-semibold">{booking?.guestName ?? '-'}</TableCell>
+                <TableCell className="font-mono text-xs">{booking?.code ?? '-'}</TableCell>
                 <TableCell className="font-bold">{room?.number ?? '-'}</TableCell>
-                <TableCell className="text-xs">{PAYMENT_KIND_LABELS[p.kind]}<div className="text-xs text-muted-foreground">{booking ? RENTAL_LABELS[booking.rentalType] : ''}</div></TableCell>
+                <TableCell className="text-xs">{PAYMENT_KIND_LABELS[p.kind]}</TableCell>
+                <TableCell className="text-xs">{booking ? RENTAL_LABELS[booking.rentalType] : '-'}</TableCell>
                 <TableCell className="text-xs">{PAYMENT_METHOD_LABELS[p.method]}</TableCell>
                 <TableCell className="pr-4 text-right font-semibold tabular-nums">{money(p.amount)}</TableCell>
               </TableRow>
