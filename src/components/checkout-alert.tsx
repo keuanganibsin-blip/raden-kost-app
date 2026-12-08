@@ -56,14 +56,15 @@ export function CheckoutAlertDialog() {
                 <Button
                   variant="destructive"
                   onClick={() => {
-                    const r = checkOut(booking!.id)
-                    if (r.ok) {
-                      toast.success(`${booking!.guestName} sudah check-out dari kamar ${room!.number}`)
-                    } else {
-                      toast.error(r.error)
-                      dismissAlert(activeAlert!.id)
-                      openRoom(room!.id)
-                    }
+                    void checkOut(booking!.id).then((r) => {
+                      if (r.ok) {
+                        toast.success(`${booking!.guestName} sudah check-out dari kamar ${room!.number}`)
+                      } else {
+                        toast.error(r.error)
+                        dismissAlert(activeAlert!.id)
+                        openRoom(room!.id)
+                      }
+                    })
                   }}
                 >
                   <LogOut /> Check-out Sekarang
