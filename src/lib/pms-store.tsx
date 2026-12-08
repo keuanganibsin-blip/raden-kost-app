@@ -1,14 +1,8 @@
-// In-browser store for the RADEN KOST product surface.
-//
-// All data comes from `src/data/fixtures.ts` and lives in memory, so it resets
-// on reload. Every mutation goes through the action functions below, which
-// already enforce the business rules (double-booking prevention, status
-// transitions, payment limits). A later milestone moves these same actions to
-// server routes backed by the database — the components only talk to this
-// context, so they won't need to change.
+// RADEN KOST operational state loaded from Supabase. UI components consume this context.
 import * as React from 'react'
 
-import { buildFixtures } from '@/data/fixtures'
+import { toast } from 'sonner'
+import { getSupabaseBrowserClient } from '@/lib/supabase'
 import { formatIDR, formatTime } from './format'
 import {
   computeCheckOut,
@@ -28,6 +22,38 @@ import type {
   RoomRates,
   RoomStatus,
 } from './types'
+
+
+interface DbRoom {
+  id: string; room_number: string; room_type: Room['type']; floor: number; status: RoomStatus
+  rate_hourly: number; rate_daily: number; rate_weekly: number; rate_monthly: number
+  facilities: string[] | null; note: string | null
+}
+interface DbBooking {
+  id: string; booking_code: string; room_id: string; guest_name: string; phone: string
+  id_number: string | null; check_in: string; check_out: string; rental_type: RentalType
+  duration: number; rate: number; discount: number; total: number; status: Booking['status']
+  notes: string | null; created_at: string
+}
+interface DbPayment {
+  id: string; payment_code: string; booking_id: string; paid_at: string; amount: number
+  method: PaymentMethod; kind: Payment['kind']; notes: string | null
+}
+function mapRoom(r: DbRoom): Room {
+  return { id:r.id, number:r.room_number, type:r.room_type, floor:r.floor, status:r.status,
+    rates:{hourly:Number(r.rate_hourly),daily:Number(r.rate_daily),weekly:Number(r.rate_weekly),monthly:Number(r.rate_monthly)},
+    facilities:r.facilities ?? [], note:r.note ?? undefined }
+}
+function mapBooking(b: DbBooking): Booking {
+  return { id:b.id, code:b.booking_code, roomId:b.room_id, guestName:b.guest_name, phone:b.phone,
+    idNumber:b.id_number ?? undefined, checkIn:b.check_in, checkOut:b.check_out, rentalType:b.rental_type,
+    duration:b.duration, rate:Number(b.rate), discount:Number(b.discount), total:Number(b.total),
+    status:b.status, notes:b.notes ?? undefined, createdAt:b.created_at }
+}
+function mapPayment(p: DbPayment): Payment {
+  return { id:p.id, code:p.payment_code, bookingId:p.booking_id, paidAt:p.paid_at,
+    amount:Number(p.amount), method:p.method, kind:p.kind, notes:p.notes ?? undefined }
+}
 
 const MIN = 60 * 1000
 const ALERT_LEAD_MS = 5 * MIN
@@ -152,18 +178,47 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
   // Latest state for validation inside actions (updated by every commit).
   const stateRef = React.useRef(state)
 
-  // Load fixtures on the client only (times are relative to the current moment).
+  // Load real operational records from Supabase; never display demo fixtures as live data.
   React.useEffect(() => {
+    let active = true
     const t = Date.now()
-    const initial: PmsState = { ...buildFixtures(t), alerts: [] }
-    stateRef.current = initial
-    setState(initial)
     setNow(t)
-    setReady(true)
+    const load = async () => {
+      try {
+        const client = getSupabaseBrowserClient()
+        const [roomResult, bookingResult, paymentResult] = await Promise.all([
+          client.from('rooms').select('*').eq('is_active', true).order('room_number'),
+          client.from('bookings').select('*').order('created_at', { ascending: false }),
+          client.from('payments').select('*').order('paid_at', { ascending: false }),
+        ])
+        if (roomResult.error) throw roomResult.error
+        if (bookingResult.error) throw bookingResult.error
+        if (paymentResult.error) throw paymentResult.error
+        if (!active) return
+        const initial: PmsState = {
+          rooms: (roomResult.data ?? []).map((r) => mapRoom(r as DbRoom)),
+          bookings: (bookingResult.data ?? []).map((b) => mapBooking(b as DbBooking)),
+          payments: (paymentResult.data ?? []).map((p) => mapPayment(p as DbPayment)),
+          alerts: [],
+        }
+        stateRef.current = initial
+        setState(initial)
+      } catch (cause) {
+        if (active) {
+          const message = cause instanceof Error ? cause.message : 'Gagal memuat data operasional.'
+          toast.error(`Data RADEN KOST gagal dimuat: ${message}`)
+          stateRef.current = { rooms: [], bookings: [], payments: [], alerts: [] }
+          setState(stateRef.current)
+        }
+      } finally {
+        if (active) setReady(true)
+      }
+    }
+    void load()
     const tick = window.setInterval(() => setNow(Date.now()), 10_000)
     window.addEventListener('pointerdown', unlockAudio, { once: true })
     window.addEventListener('keydown', unlockAudio, { once: true })
-    return () => window.clearInterval(tick)
+    return () => { active = false; window.clearInterval(tick) }
   }, [])
 
   const commit = React.useCallback((next: PmsState) => {
