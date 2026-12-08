@@ -105,15 +105,15 @@ interface PmsContextValue extends PmsState {
   activeAlert: CheckoutAlert | null
   dismissAlert: (id: string) => void
   // actions
-  createBooking: (input: NewBookingInput) => ActionResult
-  checkIn: (bookingId: string) => ActionResult
-  checkOut: (bookingId: string) => ActionResult
-  extendStay: (bookingId: string, extraUnits: number) => ActionResult
-  cancelBooking: (bookingId: string) => ActionResult
-  changeRoom: (bookingId: string, newRoomId: string) => ActionResult
-  recordPayment: (input: PaymentInput) => ActionResult
-  setRoomStatus: (roomId: string, status: RoomStatus) => ActionResult
-  updateRoomRates: (roomId: string, rates: RoomRates) => ActionResult
+  createBooking: (input: NewBookingInput) => Promise<ActionResult>
+  checkIn: (bookingId: string) => Promise<ActionResult>
+  checkOut: (bookingId: string) => Promise<ActionResult>
+  extendStay: (bookingId: string, extraUnits: number) => Promise<ActionResult>
+  cancelBooking: (bookingId: string) => Promise<ActionResult>
+  changeRoom: (bookingId: string, newRoomId: string) => Promise<ActionResult>
+  recordPayment: (input: PaymentInput) => Promise<ActionResult>
+  setRoomStatus: (roomId: string, status: RoomStatus) => Promise<ActionResult>
+  updateRoomRates: (roomId: string, rates: RoomRates) => Promise<ActionResult>
 }
 
 const PmsContext = React.createContext<PmsContextValue | null>(null)
@@ -127,7 +127,10 @@ export function usePms() {
 const fail = (error: string): ActionResult => ({ ok: false, error })
 
 let idCounter = 0
-const newId = (prefix: string) => `${prefix}-${Date.now().toString(36)}${(idCounter++).toString(36)}`
+const newId = (prefix: string) => prefix === 'alert'
+  ? `alert-${Date.now().toString(36)}-${(idCounter++).toString(36)}`
+  : crypto.randomUUID()
+const dbError = (cause: unknown) => cause instanceof Error ? cause.message : 'Gagal menyimpan perubahan ke database.'
 
 export function buildAlertMessage(roomNumber: string, guest: string, checkOutIso: string) {
   return `RADEN KOST CHECK-OUT REMINDER\n\nKamar ${roomNumber}\nTamu: ${guest}\nJadwal check-out: ${formatTime(checkOutIso)} WIB\nTinggal 5 menit lagi.`
@@ -221,9 +224,53 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
     return () => { active = false; window.clearInterval(tick) }
   }, [])
 
-  const commit = React.useCallback((next: PmsState) => {
+  const commitLocal = React.useCallback((next: PmsState) => {
     stateRef.current = next
     setState(next)
+  }, [])
+
+  // Persist only changed records. State is updated only after Supabase confirms every write.
+  const commit = React.useCallback(async (next: PmsState): Promise<string | null> => {
+    const previous = stateRef.current
+    try {
+      const client = getSupabaseBrowserClient()
+      for (const booking of next.bookings) {
+        const old = previous.bookings.find((item) => item.id === booking.id)
+        const payload = {
+          booking_code: booking.code, room_id: booking.roomId, guest_name: booking.guestName,
+          phone: booking.phone, id_number: booking.idNumber ?? null, check_in: booking.checkIn,
+          check_out: booking.checkOut, rental_type: booking.rentalType, duration: booking.duration,
+          rate: booking.rate, discount: booking.discount, total: booking.total,
+          status: booking.status, notes: booking.notes ?? null,
+        }
+        const result = old
+          ? await client.from('bookings').update(payload).eq('id', booking.id)
+          : await client.from('bookings').insert({ id: booking.id, ...payload })
+        if (result.error) throw result.error
+      }
+      for (const payment of next.payments) {
+        if (previous.payments.some((item) => item.id === payment.id)) continue
+        const { error } = await client.from('payments').insert({
+          id: payment.id, payment_code: payment.code, booking_id: payment.bookingId,
+          paid_at: payment.paidAt, amount: payment.amount, method: payment.method,
+          kind: payment.kind, notes: payment.notes ?? null,
+        })
+        if (error) throw error
+      }
+      for (const room of next.rooms) {
+        const old = previous.rooms.find((item) => item.id === room.id)
+        if (!old || old.status === room.status) continue
+        const { error } = await client.rpc('staff_set_room_status', {
+          p_room_id: room.id, p_status: room.status, p_reason: 'Perubahan status melalui aplikasi RADEN KOST',
+        })
+        if (error) throw error
+      }
+      stateRef.current = next
+      setState(next)
+      return null
+    } catch (cause) {
+      return dbError(cause)
+    }
   }, [])
 
   // ── Five-minute check-out monitor ──────────────────────────────────────────
@@ -247,7 +294,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       firedAt: new Date(now).toISOString(),
       acknowledged: false,
     }))
-    commit({ ...s, alerts: [...created, ...s.alerts] })
+    commitLocal({ ...s, alerts: [...created, ...s.alerts] })
     setAlertQueue((q) => [...q, ...created.map((a) => a.id)])
     playAlarm()
     if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
@@ -271,7 +318,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
   const dismissAlert = React.useCallback(
     (id: string) => {
       const s = stateRef.current
-      commit({
+      commitLocal({
         ...s,
         alerts: s.alerts.map((a) => (a.id === id ? { ...a, acknowledged: true } : a)),
       })
