@@ -38,10 +38,11 @@ import { ROOM_STATUS } from '@/lib/room-status'
 import type { ActionResult, Booking, PaymentMethod, Room, RoomStatus } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
-function report(result: ActionResult, success: string) {
-  if (result.ok) toast.success(success)
-  else toast.error(result.error)
-  return result.ok
+async function report(result: Promise<ActionResult>, success: string) {
+  const outcome = await result
+  if (outcome.ok) toast.success(success)
+  else toast.error(outcome.error)
+  return outcome.ok
 }
 
 function waLink(phone: string) {
@@ -151,7 +152,7 @@ function RoomDetail({ room }: { room: Room }) {
                 <Button
                   key={a.to + a.label}
                   variant={a.variant ?? 'outline'}
-                  onClick={() => report(setRoomStatus(room.id, a.to), `Kamar ${room.number}: ${ROOM_STATUS[a.to].label}`)}
+                  onClick={() => void report(setRoomStatus(room.id, a.to), `Kamar ${room.number}: ${ROOM_STATUS[a.to].label}`)}
                 >
                   <AIcon /> {a.label}
                 </Button>
@@ -284,7 +285,7 @@ function BookingPanel({ booking }: { booking: Booking }) {
             ) : (
               <Button
                 className="col-span-2"
-                onClick={() => report(checkIn(booking.id), `${booking.guestName} berhasil check-in`)}
+                onClick={() => void report(checkIn(booking.id), `${booking.guestName} berhasil check-in`)}
               >
                 <LogIn /> Check-in Sekarang
               </Button>
@@ -318,7 +319,7 @@ function BookingPanel({ booking }: { booking: Booking }) {
             confirmLabel={remaining > 0 ? 'Catat Pelunasan' : 'Ya, Check-out'}
             onConfirm={() => {
               if (remaining > 0) return setMode('pay')
-              if (report(checkOut(booking.id), `${booking.guestName} sudah check-out`)) setMode('idle')
+              void report(checkOut(booking.id), `${booking.guestName} sudah check-out`).then((ok) => { if (ok) setMode('idle') })
             }}
             onCancel={() => setMode('idle')}
           />
@@ -328,7 +329,7 @@ function BookingPanel({ booking }: { booking: Booking }) {
             text={`Batalkan reservasi ${booking.guestName}?${paid > 0 ? ` Deposit ${formatIDR(paid)} tetap tercatat.` : ''}`}
             confirmLabel="Ya, Batalkan"
             destructive
-            onConfirm={() => report(cancelBooking(booking.id), 'Reservasi dibatalkan')}
+            onConfirm={() => void report(cancelBooking(booking.id), 'Reservasi dibatalkan')}
             onCancel={() => setMode('idle')}
           />
         )}
@@ -425,7 +426,7 @@ function ExtendForm({ booking, onDone }: { booking: Booking; onDone: () => void 
         <Button
           className="flex-1"
           onClick={() => {
-            if (report(extendStay(booking.id, n), `Sewa diperpanjang hingga ${formatDateTime(newOut)}`)) onDone()
+            void report(extendStay(booking.id, n), `Sewa diperpanjang hingga ${formatDateTime(newOut)}`).then((ok) => { if (ok) onDone() })
           }}
         >
           Simpan Perpanjangan
@@ -481,7 +482,7 @@ function MoveForm({ booking, onDone }: { booking: Booking; onDone: () => void })
           className="flex-1"
           disabled={!target}
           onClick={() => {
-            if (report(changeRoom(booking.id, target), `Dipindahkan ke kamar ${targetRoom?.number}`)) onDone()
+            void report(changeRoom(booking.id, target), `Dipindahkan ke kamar ${targetRoom?.number}`).then((ok) => { if (ok) onDone() })
           }}
         >
           Pindahkan
@@ -521,12 +522,10 @@ function PayForm({ booking, remaining, onDone }: { booking: Booking; remaining: 
           onClick={() => {
             const n = Number(amount)
             if (
-              report(
+              void report(
                 recordPayment({ bookingId: booking.id, amount: n, method, notes }),
                 `Pembayaran ${formatIDR(n)} tercatat`,
-              )
-            )
-              onDone()
+              ).then((ok) => { if (ok) onDone() })
           }}
         >
           Simpan Pembayaran
