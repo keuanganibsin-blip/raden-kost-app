@@ -1,14 +1,44 @@
 # RADEN KOST — Property Management System
 
-Front-desk app for a 10–20 room kost/hotel: colour-coded room grid, bookings (hourly/daily/weekly/monthly), check-in/out, housekeeping, maintenance, payments and a 5-minute check-out alarm. All UI text is Indonesian, money in IDR, times in Asia/Jakarta (WIB).
+RADEN KOST is an Indonesian-language front-desk and property-management app for an 18-room boarding house. It supports hourly, daily, weekly, and monthly bookings; room and rate management; check-in/check-out; housekeeping; payments; and financial reporting. Currency is IDR and operating time is Asia/Jakarta (WIB).
 
-**Stack:** TanStack Start (React 19 + Vite), TypeScript, Tailwind CSS 4, shadcn/ui, deployed on Netlify.
+## Production deployment
+
+- **Primary:** Cloudflare Workers — https://raden-kost-app.keuanganibsin.workers.dev
+- **Fallback:** Netlify — https://raden-kost-app.netlify.app
+- **Repository:** https://github.com/keuanganibsin-blip/raden-kost-app
+- **Database and authentication:** Supabase
+
+The Cloudflare deployment has been migrated and login has been verified. Existing room, booking, and payment data were confirmed intact after the migration. Keep the Netlify deployment available as a fallback.
+
+## Main capabilities
+
+- Owner/staff sign-in
+- Room inventory and editable room details, facilities, and rental rates
+- Hourly, daily, weekly, and monthly reservations
+- Check-in, check-out, and room-cleaning status workflow
+- Payment records and payment-method summaries
+- Revenue reports based on the actual payment date
+- Date filters, transaction history, charts, print/PDF, and CSV export
 
 ## Run locally
+
 ```bash
 pnpm install
-netlify dev --port 8889   # or: pnpm dev
+pnpm dev
 ```
 
-## Status
-Stage 1 (interface) is done and works on in-memory demo data that resets on reload. Next up: database, staff login and roles, receipts, server-scheduled push alerts, PWA, and financial reports. See [PLAN.md](PLAN.md).
+Useful checks:
+
+```bash
+pnpm run typecheck
+pnpm run lint
+pnpm test
+pnpm run build
+```
+
+For Cloudflare Workers, the build-time variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` must be configured in the Cloudflare build settings. Do not commit credentials or secret keys to the repository.
+
+## Project status
+
+The app is connected to Supabase and deployed to Cloudflare Workers. See [PLAN.md](PLAN.md) for the current delivery status and remaining optional work.
