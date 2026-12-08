@@ -53,9 +53,10 @@ export function StatusRoomList({
                     size="sm"
                     variant={a.primary ? 'default' : 'outline'}
                     onClick={() => {
-                      const res = setRoomStatus(r.id, a.to)
-                      if (res.ok) toast.success(`Kamar ${r.number}: ${ROOM_STATUS[a.to].label}`)
-                      else toast.error(res.error)
+                      void setRoomStatus(r.id, a.to).then((res) => {
+                        if (res.ok) toast.success(`Kamar ${r.number}: ${ROOM_STATUS[a.to].label}`)
+                        else toast.error(res.error)
+                      })
                     }}
                   >
                     {a.label}

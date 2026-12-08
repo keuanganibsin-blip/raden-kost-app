@@ -1,21 +1,23 @@
 import * as React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
 import { toast } from 'sonner'
-import { Pencil } from 'lucide-react'
+import { Pencil, RefreshCw } from 'lucide-react'
 
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
-import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Textarea } from '@/components/ui/textarea'
 import { formatIDR } from '@/lib/format'
+import { getSupabaseBrowserClient } from '@/lib/supabase'
 import { usePms } from '@/lib/pms-store'
 import { RENTAL_LABELS } from '@/lib/pricing'
 import { ROOM_STATUS } from '@/lib/room-status'
-import type { RentalType, Room, RoomRates } from '@/lib/types'
+import type { RentalType, RoomStatus, RoomType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 
 export const Route = createFileRoute('/kamar')({
@@ -24,162 +26,163 @@ export const Route = createFileRoute('/kamar')({
 })
 
 const RATE_KEYS: RentalType[] = ['hourly', 'daily', 'weekly', 'monthly']
+const ROOM_TYPES: RoomType[] = ['Standar', 'Superior', 'Deluxe', 'VIP']
+
+interface DbRoom {
+  id: string
+  room_number: string
+  room_type: RoomType
+  floor: number
+  status: RoomStatus
+  rate_hourly: number
+  rate_daily: number
+  rate_weekly: number
+  rate_monthly: number
+  facilities: string[]
+  note: string | null
+}
+
+function toRates(room: DbRoom) {
+  return { hourly: Number(room.rate_hourly), daily: Number(room.rate_daily), weekly: Number(room.rate_weekly), monthly: Number(room.rate_monthly) }
+}
 
 function RoomsPage() {
-  const { ready, rooms, openRoom } = usePms()
-  const [editing, setEditing] = React.useState<Room | null>(null)
+  const { refresh } = usePms()
+  const [rooms, setRooms] = React.useState<DbRoom[]>([])
+  const [ready, setReady] = React.useState(false)
+  const [editing, setEditing] = React.useState<DbRoom | null>(null)
+
+  const loadRooms = React.useCallback(async () => {
+    setReady(false)
+    const { data, error } = await getSupabaseBrowserClient()
+      .from('rooms')
+      .select('id, room_number, room_type, floor, status, rate_hourly, rate_daily, rate_weekly, rate_monthly, facilities, note')
+      .eq('is_active', true)
+      .order('room_number')
+    if (error) {
+      toast.error(`Gagal memuat kamar: ${error.message}`)
+      setRooms([])
+    } else {
+      setRooms((data ?? []) as DbRoom[])
+    }
+    setReady(true)
+  }, [])
+
+  React.useEffect(() => { void loadRooms() }, [loadRooms])
 
   return (
     <div className="mx-auto max-w-content">
       <PageHeader
         title="Kamar & Tarif"
-        subtitle="Setiap kamar memiliki tarif per jam, harian, mingguan, dan bulanan sendiri. Perubahan tarif berlaku untuk booking baru."
+        subtitle="Data 18 kamar tersimpan di Supabase. Jenis, lantai, fasilitas, catatan, dan seluruh tarif dapat diubah kapan saja."
       />
+      <div className="mb-3 flex justify-end">
+        <Button variant="outline" size="sm" onClick={() => void loadRooms()}><RefreshCw /> Muat ulang</Button>
+      </div>
       <div className="rounded-2xl border bg-card shadow-sm">
         {!ready ? (
-          <div className="flex flex-col gap-2 p-4">
-            {Array.from({ length: 8 }).map((_, i) => (
-              <Skeleton key={i} className="h-10" />
-            ))}
-          </div>
+          <div className="flex flex-col gap-2 p-4">{Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="h-10" />)}</div>
+        ) : rooms.length === 0 ? (
+          <p className="p-6 text-center text-sm text-muted-foreground">Belum ada kamar aktif atau data gagal dimuat.</p>
         ) : (
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-4">Kamar</TableHead>
-                <TableHead>Tipe</TableHead>
-                <TableHead>Status</TableHead>
-                {RATE_KEYS.map((k) => (
-                  <TableHead key={k} className="text-right">
-                    {RENTAL_LABELS[k]}
-                  </TableHead>
-                ))}
+                <TableHead className="pl-4">Kamar</TableHead><TableHead>Tipe</TableHead><TableHead>Status</TableHead>
+                {RATE_KEYS.map((k) => <TableHead key={k} className="text-right">{RENTAL_LABELS[k]}</TableHead>)}
                 <TableHead className="pr-4 text-right">Aksi</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rooms.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell className="pl-4">
-                    <button type="button" onClick={() => openRoom(r.id)} className="text-left hover:underline">
-                      <span className="text-base font-extrabold">{r.number}</span>
-                      <span className="ml-2 text-xs text-muted-foreground">Lt. {r.floor}</span>
-                    </button>
-                  </TableCell>
-                  <TableCell className="font-medium">{r.type}</TableCell>
-                  <TableCell>
-                    <span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold', ROOM_STATUS[r.status].chip)}>
-                      <span className={cn('size-2 rounded-full', ROOM_STATUS[r.status].dot)} />
-                      {ROOM_STATUS[r.status].label}
-                    </span>
-                  </TableCell>
-                  {RATE_KEYS.map((k) => (
-                    <TableCell key={k} className="text-right tabular-nums">
-                      {formatIDR(r.rates[k])}
-                    </TableCell>
-                  ))}
-                  <TableCell className="pr-4 text-right">
-                    <Button size="sm" variant="outline" onClick={() => setEditing(r)}>
-                      <Pencil /> Ubah Tarif
-                    </Button>
-                  </TableCell>
+              {rooms.map((r) => {
+                const rates = toRates(r)
+                return <TableRow key={r.id}>
+                  <TableCell className="pl-4"><span className="text-base font-extrabold">{r.room_number}</span><span className="ml-2 text-xs text-muted-foreground">Lt. {r.floor}</span></TableCell>
+                  <TableCell className="font-medium">{r.room_type}</TableCell>
+                  <TableCell><span className={cn('inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-semibold', ROOM_STATUS[r.status].chip)}><span className={cn('size-2 rounded-full', ROOM_STATUS[r.status].dot)} />{ROOM_STATUS[r.status].label}</span></TableCell>
+                  {RATE_KEYS.map((k) => <TableCell key={k} className="text-right tabular-nums">{formatIDR(rates[k])}</TableCell>)}
+                  <TableCell className="pr-4 text-right"><Button size="sm" variant="outline" onClick={() => setEditing(r)}><Pencil /> Ubah Detail</Button></TableCell>
                 </TableRow>
-              ))}
+              })}
             </TableBody>
           </Table>
         )}
       </div>
-      <p className="mt-3 text-xs text-muted-foreground">
-        Pengubahan tarif nantinya hanya dapat dilakukan oleh Pemilik dan Admin.
-      </p>
-      <RateDialog room={editing} onClose={() => setEditing(null)} />
+      <p className="mt-3 text-xs text-muted-foreground">Perubahan tarif hanya berlaku untuk booking baru. Booking yang sudah tercatat tetap memakai tarif saat transaksi dibuat.</p>
+      <RoomEditDialog room={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await loadRooms(); await refresh() }} />
     </div>
   )
 }
 
-function RateDialog({ room, onClose }: { room: Room | null; onClose: () => void }) {
-  return (
-    <Dialog open={!!room} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Ubah Tarif Kamar {room?.number}</DialogTitle>
-          <DialogDescription>
-            {room?.type} · Lantai {room?.floor}. Booking yang sudah ada tetap memakai tarif lama.
-          </DialogDescription>
-        </DialogHeader>
-        {room && <RateForm key={room.id} room={room} onClose={onClose} />}
-      </DialogContent>
-    </Dialog>
-  )
-}
+function RoomEditDialog({ room, onClose, onSaved }: { room: DbRoom | null; onClose: () => void; onSaved: () => Promise<void> }) {
+  const [number, setNumber] = React.useState('')
+  const [type, setType] = React.useState<RoomType>('Standar')
+  const [floor, setFloor] = React.useState('1')
+  const [facilities, setFacilities] = React.useState('')
+  const [note, setNote] = React.useState('')
+  const [rates, setRates] = React.useState<Record<RentalType, string>>({ hourly: '', daily: '', weekly: '', monthly: '' })
+  const [saving, setSaving] = React.useState(false)
 
-function RateForm({ room, onClose }: { room: Room; onClose: () => void }) {
-  const { rooms, updateRoomRates } = usePms()
-  const [values, setValues] = React.useState<Record<RentalType, string>>({
-    hourly: String(room.rates.hourly),
-    daily: String(room.rates.daily),
-    weekly: String(room.rates.weekly),
-    monthly: String(room.rates.monthly),
-  })
-  const [applyAll, setApplyAll] = React.useState(false)
-  const [error, setError] = React.useState<string | null>(null)
-  const sameType = rooms.filter((r) => r.type === room.type)
+  React.useEffect(() => {
+    if (!room) return
+    const r = toRates(room)
+    setNumber(room.room_number)
+    setType(room.room_type)
+    setFloor(String(room.floor))
+    setFacilities((room.facilities ?? []).join(', '))
+    setNote(room.note ?? '')
+    setRates({ hourly: String(r.hourly), daily: String(r.daily), weekly: String(r.weekly), monthly: String(r.monthly) })
+  }, [room])
 
-  const save = (e: React.FormEvent) => {
+  const save = async (e: React.FormEvent) => {
     e.preventDefault()
-    const rates: RoomRates = {
-      hourly: Number(values.hourly),
-      daily: Number(values.daily),
-      weekly: Number(values.weekly),
-      monthly: Number(values.monthly),
+    if (!room) return
+    const parsed = { hourly: Number(rates.hourly), daily: Number(rates.daily), weekly: Number(rates.weekly), monthly: Number(rates.monthly) }
+    if (!number.trim() || !Number.isInteger(Number(floor)) || Number(floor) < 1 || Object.values(parsed).some((v) => !Number.isFinite(v) || v <= 0)) {
+      toast.error('Nomor kamar, lantai, dan semua tarif wajib diisi dengan benar.')
+      return
     }
-    const targets = applyAll ? sameType : [room]
-    for (const t of targets) {
-      const res = updateRoomRates(t.id, rates)
-      if (!res.ok) {
-        setError(res.error)
-        return
-      }
+    if (!(parsed.hourly < parsed.daily && parsed.daily < parsed.weekly && parsed.weekly < parsed.monthly)) {
+      toast.error('Urutan tarif harus per jam < harian < mingguan < bulanan.')
+      return
     }
-    toast.success(
-      applyAll ? `Tarif ${targets.length} kamar tipe ${room.type} diperbarui` : `Tarif kamar ${room.number} diperbarui`,
-    )
-    onClose()
+    setSaving(true)
+    const { error } = await getSupabaseBrowserClient().from('rooms').update({
+      room_number: number.trim(),
+      room_type: type,
+      floor: Number(floor),
+      facilities: facilities.split(',').map((v) => v.trim()).filter(Boolean),
+      note: note.trim() || null,
+      rate_hourly: parsed.hourly,
+      rate_daily: parsed.daily,
+      rate_weekly: parsed.weekly,
+      rate_monthly: parsed.monthly,
+    }).eq('id', room.id)
+    setSaving(false)
+    if (error) {
+      toast.error(`Gagal menyimpan: ${error.message}`)
+      return
+    }
+    toast.success(`Detail kamar ${number.trim()} berhasil disimpan`)
+    await onSaved()
   }
 
-  return (
-    <form onSubmit={save} className="flex flex-col gap-4" noValidate>
-      <div className="grid grid-cols-2 gap-3">
-        {RATE_KEYS.map((k) => (
-          <div key={k} className="flex flex-col gap-1.5">
-            <Label htmlFor={`rate-${k}`}>{RENTAL_LABELS[k]} (Rp)</Label>
-            <Input
-              id={`rate-${k}`}
-              inputMode="numeric"
-              value={values[k]}
-              onChange={(e) => setValues((v) => ({ ...v, [k]: e.target.value.replace(/\D/g, '') }))}
-            />
-            <span className="text-[11px] text-muted-foreground">{formatIDR(Number(values[k] || 0))}</span>
-          </div>
-        ))}
-      </div>
-      {sameType.length > 1 && (
-        <label className="flex items-center gap-2 text-sm">
-          <Checkbox checked={applyAll} onCheckedChange={(c) => setApplyAll(c === true)} />
-          Terapkan ke semua {sameType.length} kamar tipe {room.type}
-        </label>
-      )}
-      {error && (
-        <p className="rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">
-          {error}
-        </p>
-      )}
-      <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
-          Batal
-        </Button>
-        <Button type="submit">Simpan Tarif</Button>
-      </DialogFooter>
-    </form>
-  )
+  return <Dialog open={!!room} onOpenChange={(open) => !open && onClose()}>
+    <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+      <DialogHeader><DialogTitle>Ubah Detail Kamar {room?.room_number}</DialogTitle><DialogDescription>Perubahan langsung disimpan ke database RADEN KOST.</DialogDescription></DialogHeader>
+      {room && <form onSubmit={save} className="flex flex-col gap-4">
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1.5"><Label>Nomor kamar</Label><Input value={number} onChange={(e) => setNumber(e.target.value)} /></div>
+          <div className="flex flex-col gap-1.5"><Label>Lantai</Label><Input type="number" min="1" value={floor} onChange={(e) => setFloor(e.target.value)} /></div>
+          <div className="col-span-2 flex flex-col gap-1.5"><Label>Jenis kamar</Label><Select value={type} onValueChange={(v) => setType(v as RoomType)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{ROOM_TYPES.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent></Select></div>
+        </div>
+        <div className="flex flex-col gap-1.5"><Label>Fasilitas (pisahkan dengan koma)</Label><Textarea rows={3} value={facilities} onChange={(e) => setFacilities(e.target.value)} placeholder="AC, Kasur queen, Wi-Fi, Kamar mandi dalam" /></div>
+        <div className="flex flex-col gap-1.5"><Label>Catatan kamar</Label><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Catatan tambahan (opsional)" /></div>
+        <div><Label className="mb-2 block">Harga sewa (Rp)</Label><div className="grid grid-cols-2 gap-3">
+          {RATE_KEYS.map((k) => <div key={k} className="flex flex-col gap-1.5"><Label htmlFor={`rate-${k}`}>{RENTAL_LABELS[k]}</Label><Input id={`rate-${k}`} inputMode="numeric" value={rates[k]} onChange={(e) => setRates((v) => ({ ...v, [k]: e.target.value.replace(/\D/g, '') }))} /><span className="text-[11px] text-muted-foreground">{formatIDR(Number(rates[k] || 0))}</span></div>)}
+        </div></div>
+        <DialogFooter><Button type="button" variant="outline" onClick={onClose}>Batal</Button><Button type="submit" disabled={saving}>{saving ? 'Menyimpan…' : 'Simpan Perubahan'}</Button></DialogFooter>
+      </form>}
+    </DialogContent>
+  </Dialog>
 }

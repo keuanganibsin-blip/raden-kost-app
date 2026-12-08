@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="125 225 790 590" role="img" aria-labelledby="title desc">
+<title id="title">RADEN KOST — Sewa Kos Harian</title><desc id="desc">Logo RADEN KOST berwarna putih dan merah di atas latar hitam.</desc>
+<defs><linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#c9c9c9"/></linearGradient><filter id="shadow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+<rect width="1040" height="1040" fill="#050505"/>
+<path d="M322 638V370L520 244 718 370V638" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="square" stroke-linejoin="miter"/>
+<text x="386" y="568" font-family="Georgia, 'Times New Roman', serif" font-size="258" fill="url(#silver)" letter-spacing="-18">R</text>
+<path d="M536 430L714 625Q748 662 800 638L710 648 596 522 659 462Q676 445 702 445L701 438H630L632 446Q645 450 636 463L579 521" fill="url(#silver)" stroke="#ddd" stroke-width="2"/>
+<g fill="#eee"><rect x="496" y="593" width="23" height="23"/><rect x="527" y="593" width="23" height="23"/><rect x="496" y="624" width="23" height="23"/><rect x="527" y="624" width="23" height="23"/></g>
+<text x="520" y="758" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="62" letter-spacing="19" fill="#f2f2f2">RADEN KOS</text>
+<path d="M135 783H280M760 783H905" stroke="#d7192d" stroke-width="5"/>
+<text x="520" y="795" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="29" font-weight="700" letter-spacing="10" fill="#d7192d">SEWA KOS HARIAN</text>
+</svg>

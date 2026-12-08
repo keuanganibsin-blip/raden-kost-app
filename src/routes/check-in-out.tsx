@@ -104,9 +104,10 @@ function Column({
                   <Button
                     size="sm"
                     onClick={() => {
-                      const r = checkIn(b.id)
-                      if (r.ok) toast.success(`${b.guestName} check-in di kamar ${room?.number}`)
-                      else toast.error(r.error)
+                      void checkIn(b.id).then((r) => {
+                        if (r.ok) toast.success(`${b.guestName} check-in di kamar ${room?.number}`)
+                        else toast.error(r.error)
+                      })
                     }}
                   >
                     <LogIn /> Check-in
@@ -116,12 +117,13 @@ function Column({
                     size="sm"
                     variant={late ? 'destructive' : 'default'}
                     onClick={() => {
-                      const r = checkOut(b.id)
-                      if (r.ok) toast.success(`${b.guestName} sudah check-out`)
-                      else {
-                        toast.error(r.error)
-                        openRoom(b.roomId)
-                      }
+                      void checkOut(b.id).then((r) => {
+                        if (r.ok) toast.success(`${b.guestName} sudah check-out`)
+                        else {
+                          toast.error(r.error)
+                          openRoom(b.roomId)
+                        }
+                      })
                     }}
                   >
                     <LogOut /> Check-out

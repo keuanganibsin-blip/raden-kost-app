@@ -87,7 +87,7 @@ function BookingForm({ initialRoomId, onDone }: { initialRoomId: string; onDone:
     room && checkInIso && checkOutIso ? findConflict(bookings, room.id, checkInIso, checkOutIso) : undefined
   const notReadyNow = checkInNow && room && room.status !== 'available'
 
-  const submit = (e: React.FormEvent) => {
+  const submit = async (e: React.FormEvent) => {
     e.preventDefault()
     const errs: Record<string, string> = {}
     if (!roomId) errs.room = 'Pilih kamar.'
@@ -101,7 +101,7 @@ function BookingForm({ initialRoomId, onDone }: { initialRoomId: string; onDone:
     setFormError(null)
     if (Object.keys(errs).length) return
     setSubmitting(true)
-    const result = createBooking({
+    const result = await createBooking({
       roomId,
       guestName,
       phone,
