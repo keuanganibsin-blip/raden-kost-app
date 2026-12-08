@@ -236,6 +236,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       const client = getSupabaseBrowserClient()
       for (const booking of next.bookings) {
         const old = previous.bookings.find((item) => item.id === booking.id)
+        if (old && JSON.stringify(old) === JSON.stringify(booking)) continue
         const payload = {
           booking_code: booking.code, room_id: booking.roomId, guest_name: booking.guestName,
           phone: booking.phone, id_number: booking.idNumber ?? null, check_in: booking.checkIn,
@@ -259,11 +260,20 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       }
       for (const room of next.rooms) {
         const old = previous.rooms.find((item) => item.id === room.id)
-        if (!old || old.status === room.status) continue
-        const { error } = await client.rpc('staff_set_room_status', {
-          p_room_id: room.id, p_status: room.status, p_reason: 'Perubahan status melalui aplikasi RADEN KOST',
-        })
-        if (error) throw error
+        if (!old) continue
+        if (old.status !== room.status) {
+          const { error } = await client.rpc('staff_set_room_status', {
+            p_room_id: room.id, p_status: room.status, p_reason: 'Perubahan status melalui aplikasi RADEN KOST',
+          })
+          if (error) throw error
+        }
+        if (JSON.stringify(old.rates) !== JSON.stringify(room.rates)) {
+          const { error } = await client.from('rooms').update({
+            rate_hourly: room.rates.hourly, rate_daily: room.rates.daily,
+            rate_weekly: room.rates.weekly, rate_monthly: room.rates.monthly,
+          }).eq('id', room.id)
+          if (error) throw error
+        }
       }
       stateRef.current = next
       setState(next)
@@ -346,7 +356,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
 
   // ── Actions ───────────────────────────────────────────────────────────────
   const createBooking = React.useCallback(
-    (input: NewBookingInput): ActionResult => {
+    async (input: NewBookingInput): Promise<ActionResult> => {
       const s = stateRef.current
       const t = Date.now()
       const room = s.rooms.find((r) => r.id === input.roomId)
@@ -379,7 +389,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       const id = newId('bk')
       const booking: Booking = {
         id,
-        code: `RK-${String(1000 + s.bookings.length + 1)}`,
+        code: `RK-${Date.now()}`,
         roomId: room.id,
         guestName: name,
         phone,
@@ -399,7 +409,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       if (input.deposit > 0) {
         payments.push({
           id: newId('pay'),
-          code: `TRX-${String(5000 + payments.length + 1)}`,
+          code: `TRX-${Date.now()}`,
           bookingId: id,
           paidAt: new Date(t).toISOString(),
           amount: input.deposit,
@@ -411,14 +421,14 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       if (input.checkInNow) rooms = setRoom(rooms, room.id, 'occupied')
       else if (room.status === 'available' && new Date(checkIn).getTime() - t < DAY)
         rooms = setRoom(rooms, room.id, 'reserved')
-      commit({ ...s, rooms, bookings: [...s.bookings, booking], payments })
-      return { ok: true, id }
+      const error = await commit({ ...s, rooms, bookings: [...s.bookings, booking], payments })
+      return error ? fail(`Booking gagal disimpan: ${error}`) : { ok: true, id }
     },
     [commit],
   )
 
   const checkIn = React.useCallback(
-    (bookingId: string): ActionResult => {
+    async (bookingId: string): Promise<ActionResult> => {
       const s = stateRef.current
       const b = s.bookings.find((x) => x.id === bookingId)
       if (!b || b.status !== 'reserved') return fail('Reservasi tidak ditemukan atau sudah diproses.')
@@ -430,14 +440,14 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       const checkOut = b.rentalType === 'hourly' ? computeCheckOut(t, 'hourly', b.duration) : b.checkOut
       const conflict = findConflict(s.bookings, b.roomId, t, checkOut, b.id)
       if (conflict) return fail(`Bentrok dengan reservasi ${conflict.guestName}.`)
-      commit({
+      const error = await commit({
         ...s,
         rooms: setRoom(s.rooms, b.roomId, 'occupied'),
         bookings: s.bookings.map((x) =>
           x.id === bookingId ? { ...x, status: 'checked_in' as const, checkIn: t, checkOut } : x,
         ),
       })
-      return { ok: true }
+      return error ? fail(`Check-in gagal disimpan: ${error}`) : { ok: true }
     },
     [commit],
   )
@@ -450,19 +460,19 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       const remaining = b.total - paidFor(s.payments, b.id)
       if (remaining > 0)
         return fail(`Masih ada sisa tagihan ${formatIDR(remaining)}. Catat pelunasan sebelum check-out.`)
-      commit({
+      const error = await commit({
         ...s,
         rooms: setRoom(s.rooms, b.roomId, 'dirty'),
         bookings: s.bookings.map((x) => (x.id === bookingId ? { ...x, status: 'checked_out' as const } : x)),
         alerts: clearAlertsFor(s.alerts, bookingId),
       })
-      return { ok: true }
+      return error ? fail(`Check-out gagal disimpan: ${error}`) : { ok: true }
     },
     [commit],
   )
 
   const extendStay = React.useCallback(
-    (bookingId: string, extraUnits: number): ActionResult => {
+    async (bookingId: string, extraUnits: number): Promise<ActionResult> => {
       const s = stateRef.current
       const b = s.bookings.find((x) => x.id === bookingId)
       if (!b || (b.status !== 'checked_in' && b.status !== 'reserved'))
@@ -473,7 +483,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       const conflict = findConflict(s.bookings, b.roomId, b.checkIn, newOut, b.id)
       if (conflict)
         return fail(`Tidak bisa diperpanjang: kamar sudah dipesan ${conflict.guestName} mulai ${formatTime(conflict.checkIn)} WIB.`)
-      commit({
+      const error = await commit({
         ...s,
         bookings: s.bookings.map((x) =>
           x.id === bookingId
@@ -483,7 +493,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
         // Old reminder is closed; the monitor schedules a new one for the new time.
         alerts: clearAlertsFor(s.alerts, bookingId),
       })
-      return { ok: true }
+      return error ? fail(`Perpanjangan gagal disimpan: ${error}`) : { ok: true }
     },
     [commit],
   )
@@ -499,14 +509,14 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
         room.status === 'reserved' && !hasSoonReservation(bookings, room.id, Date.now())
           ? setRoom(s.rooms, room.id, 'available')
           : s.rooms
-      commit({ ...s, rooms, bookings })
-      return { ok: true }
+      const error = await commit({ ...s, rooms, bookings })
+      return error ? fail(`Pembatalan gagal disimpan: ${error}`) : { ok: true }
     },
     [commit],
   )
 
   const changeRoom = React.useCallback(
-    (bookingId: string, newRoomId: string): ActionResult => {
+    async (bookingId: string, newRoomId: string): Promise<ActionResult> => {
       const s = stateRef.current
       const b = s.bookings.find((x) => x.id === bookingId)
       if (!b || (b.status !== 'checked_in' && b.status !== 'reserved'))
@@ -536,19 +546,19 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
         if (target.status === 'available' && new Date(b.checkIn).getTime() - Date.now() < DAY)
           rooms = setRoom(rooms, newRoomId, 'reserved')
       }
-      commit({
+      const error = await commit({
         ...s,
         rooms,
         bookings,
         alerts: s.alerts.map((a) => (a.bookingId === bookingId ? { ...a, roomId: newRoomId } : a)),
       })
-      return { ok: true }
+      return error ? fail(`Pindah kamar gagal disimpan: ${error}`) : { ok: true }
     },
     [commit],
   )
 
   const recordPayment = React.useCallback(
-    (input: PaymentInput): ActionResult => {
+    async (input: PaymentInput): Promise<ActionResult> => {
       const s = stateRef.current
       const b = s.bookings.find((x) => x.id === input.bookingId)
       if (!b || b.status === 'cancelled') return fail('Booking tidak ditemukan.')
@@ -556,13 +566,13 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       if (!Number.isFinite(input.amount) || input.amount <= 0) return fail('Jumlah pembayaran harus lebih dari 0.')
       if (input.amount > remaining) return fail(`Jumlah melebihi sisa tagihan (${formatIDR(remaining)}).`)
       const id = newId('pay')
-      commit({
+      const error = await commit({
         ...s,
         payments: [
           ...s.payments,
           {
             id,
-            code: `TRX-${String(5000 + s.payments.length + 1)}`,
+            code: `TRX-${Date.now()}`,
             bookingId: b.id,
             paidAt: new Date().toISOString(),
             amount: input.amount,
@@ -572,13 +582,13 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
           },
         ],
       })
-      return { ok: true, id }
+      return error ? fail(`Pembayaran gagal disimpan: ${error}`) : { ok: true, id }
     },
     [commit],
   )
 
   const setRoomStatus = React.useCallback(
-    (roomId: string, status: RoomStatus): ActionResult => {
+    async (roomId: string, status: RoomStatus): Promise<ActionResult> => {
       const s = stateRef.current
       const room = s.rooms.find((r) => r.id === roomId)
       if (!room) return fail('Kamar tidak ditemukan.')
@@ -589,21 +599,21 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       let next: RoomStatus = status
       // A ready room with a reservation in the next 24 hours shows as reserved.
       if (status === 'available' && hasSoonReservation(s.bookings, roomId, Date.now())) next = 'reserved'
-      commit({ ...s, rooms: setRoom(s.rooms, roomId, next) })
-      return { ok: true }
+      const error = await commit({ ...s, rooms: setRoom(s.rooms, roomId, next) })
+      return error ? fail(`Perubahan status gagal disimpan: ${error}`) : { ok: true }
     },
     [commit],
   )
 
   const updateRoomRates = React.useCallback(
-    (roomId: string, rates: RoomRates): ActionResult => {
+    async (roomId: string, rates: RoomRates): Promise<ActionResult> => {
       const s = stateRef.current
       const values = Object.values(rates)
       if (values.some((v) => !Number.isFinite(v) || v <= 0)) return fail('Semua tarif harus diisi dan lebih dari 0.')
       if (!(rates.hourly < rates.daily && rates.daily < rates.weekly && rates.weekly < rates.monthly))
         return fail('Tarif harus berurutan: per jam < harian < mingguan < bulanan.')
-      commit({ ...s, rooms: s.rooms.map((r) => (r.id === roomId ? { ...r, rates: { ...rates } } : r)) })
-      return { ok: true }
+      const error = await commit({ ...s, rooms: s.rooms.map((r) => (r.id === roomId ? { ...r, rates: { ...rates } } : r)) })
+      return error ? fail(`Perubahan tarif gagal disimpan: ${error}`) : { ok: true }
     },
     [commit],
   )
