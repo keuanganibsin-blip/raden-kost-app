@@ -14,6 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/components/ui/textarea'
 import { formatIDR } from '@/lib/format'
 import { getSupabaseBrowserClient } from '@/lib/supabase'
+import { usePms } from '@/lib/pms-store'
 import { RENTAL_LABELS } from '@/lib/pricing'
 import { ROOM_STATUS } from '@/lib/room-status'
 import type { RentalType, RoomStatus, RoomType } from '@/lib/types'
@@ -107,7 +108,7 @@ function RoomsPage() {
         )}
       </div>
       <p className="mt-3 text-xs text-muted-foreground">Perubahan tarif hanya berlaku untuk booking baru. Booking yang sudah tercatat tetap memakai tarif saat transaksi dibuat.</p>
-      <RoomEditDialog room={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await loadRooms() }} />
+      <RoomEditDialog room={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await loadRooms(); await refresh() }} />
     </div>
   )
 }
