@@ -47,6 +47,7 @@ function toRates(room: DbRoom) {
 }
 
 function RoomsPage() {
+  const { refresh } = usePms()
   const [rooms, setRooms] = React.useState<DbRoom[]>([])
   const [ready, setReady] = React.useState(false)
   const [editing, setEditing] = React.useState<DbRoom | null>(null)
