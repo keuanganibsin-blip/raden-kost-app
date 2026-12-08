@@ -32,7 +32,7 @@ export interface NavItem {
 }
 
 export const NAV_ITEMS: NavItem[] = [
-  { to: '/', label: 'Dasbor', short: 'Dasbor', icon: LayoutDashboard },
+  { to: '/', label: 'Dashboard', short: 'Dashboard', icon: LayoutDashboard },
   { to: '/front-desk', label: 'Front Desk', short: 'Front Desk', icon: ConciergeBell },
   { to: '/kamar', label: 'Kamar & Tarif', short: 'Kamar', icon: BedDouble },
   { to: '/reservasi', label: 'Reservasi', short: 'Reservasi', icon: CalendarRange },
