@@ -521,11 +521,10 @@ function PayForm({ booking, remaining, onDone }: { booking: Booking; remaining: 
           className="flex-1"
           onClick={() => {
             const n = Number(amount)
-            if (
-              void report(
-                recordPayment({ bookingId: booking.id, amount: n, method, notes }),
-                `Pembayaran ${formatIDR(n)} tercatat`,
-              ).then((ok) => { if (ok) onDone() })
+            void report(
+              recordPayment({ bookingId: booking.id, amount: n, method, notes }),
+              `Pembayaran ${formatIDR(n)} tercatat`,
+            ).then((ok) => { if (ok) onDone() })
           }}
         >
           Simpan Pembayaran
