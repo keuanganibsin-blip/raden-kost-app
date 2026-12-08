@@ -1,16 +1,18 @@
 {
-  "name": "basic",
+  "name": "raden-kost-app",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite dev --port 3000",
+    "dev": "vite dev",
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "preview": "vite preview",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test": "vitest run"
+    "test": "vitest run",
+    "deploy": "pnpm run build && wrangler deploy",
+    "cf-typegen": "wrangler types"
   },
   "dependencies": {
     "@hookform/resolvers": "5.9.2",
@@ -61,7 +63,9 @@
     "typescript": "6.0.3",
     "typescript-eslint": "8.72.1",
     "vite": "8.3.5",
-    "vitest": "5.0.5"
+    "vitest": "5.0.5",
+    "@cloudflare/vite-plugin": "1.72.1",
+    "wrangler": "4.171.1"
   },
   "engines": {
     "node": "^22.13.0 || ^24.0.0 || >=26.0.0"
