@@ -5,12 +5,17 @@ type ThemeContextValue = { theme: Theme; setTheme: (theme: Theme) => void; toggl
 const ThemeContext = React.createContext<ThemeContextValue | null>(null)
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = React.useState<Theme>(() => {
-    if (typeof window === 'undefined') return 'light'
-    return window.localStorage.getItem('raden-kost-theme') === 'dark' ? 'dark' : 'light'
-  })
+  const [theme, setTheme] = React.useState<Theme>('light')
+  const firstRender = React.useRef(true)
 
   React.useEffect(() => {
+    if (firstRender.current) {
+      firstRender.current = false
+      if (window.localStorage.getItem('raden-kost-theme') === 'dark') {
+        setTheme('dark')
+        return
+      }
+    }
     document.documentElement.classList.toggle('dark', theme === 'dark')
     document.documentElement.style.colorScheme = theme
     window.localStorage.setItem('raden-kost-theme', theme)
