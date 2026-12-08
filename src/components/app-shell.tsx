@@ -68,14 +68,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col bg-sidebar px-4 py-6 lg:flex">
-        <Link to="/" className="mb-8 px-2" aria-label="RADEN KOST — Dasbor"><BrandLogo /></Link>
+        <Link to="/" className="mb-8 px-2" aria-label="RADEN KOST — Dashboard"><BrandLogo /></Link>
         <div className="flex-1 overflow-y-auto pr-1"><SidebarNav /></div>
         <div className="mt-6"><StaffCard /></div>
       </aside>
       <div className="lg:pl-64">
         <header className="sticky top-0 z-20 border-b bg-card/90 backdrop-blur supports-[backdrop-filter]:bg-card/75">
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
-            <Link to="/" className="flex items-center gap-2 lg:hidden" aria-label="RADEN KOST — Dasbor"><BrandMark className="size-8" /><span className="text-sm font-extrabold tracking-[0.16em]">RADEN KOST</span></Link>
+            <Link to="/" className="flex items-center gap-2 lg:hidden" aria-label="RADEN KOST — Dashboard"><BrandMark className="size-8" /><span className="text-sm font-extrabold tracking-[0.16em]">RADEN KOST</span></Link>
             <div className="hidden min-w-0 lg:block"><div className="text-xs font-medium text-muted-foreground">{now ? formatLongDate(new Date(now)) : ' '}</div><div className="text-sm font-semibold">{now ? `${formatTime(new Date(now).toISOString())} WIB` : ' '}<span className="ml-2 font-normal text-muted-foreground">· Asia/Jakarta</span></div></div>
             <div className="ml-auto flex items-center gap-2"><ThemeToggle /><Button onClick={() => openBooking(null)} className="hidden sm:inline-flex"><Plus /> Booking Baru</Button><AlertBell /></div>
           </div>
