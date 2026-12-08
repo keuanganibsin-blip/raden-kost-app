@@ -1,5 +1,6 @@
 name: Prepare Supabase dependency
 on:
+  workflow_dispatch:
   push:
     branches:
       - feat/supabase-client-bootstrap
