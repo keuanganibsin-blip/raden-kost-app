@@ -91,6 +91,7 @@ interface PmsState {
 interface PmsContextValue extends PmsState {
   ready: boolean
   now: number
+  refresh: () => Promise<void>
   // lookups
   roomById: (id: string) => Room | undefined
   activeBookingForRoom: (roomId: string) => Booking | undefined
@@ -228,6 +229,24 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
     stateRef.current = next
     setState(next)
   }, [])
+
+  const refresh = React.useCallback(async () => {
+    const client = getSupabaseBrowserClient()
+    const [roomResult, bookingResult, paymentResult] = await Promise.all([
+      client.from('rooms').select('*').eq('is_active', true).order('room_number'),
+      client.from('bookings').select('*').order('created_at', { ascending: false }),
+      client.from('payments').select('*').order('paid_at', { ascending: false }),
+    ])
+    if (roomResult.error) throw roomResult.error
+    if (bookingResult.error) throw bookingResult.error
+    if (paymentResult.error) throw paymentResult.error
+    commitLocal({
+      rooms: (roomResult.data ?? []).map((r) => mapRoom(r as DbRoom)),
+      bookings: (bookingResult.data ?? []).map((b) => mapBooking(b as DbBooking)),
+      payments: (paymentResult.data ?? []).map((p) => mapPayment(p as DbPayment)),
+      alerts: stateRef.current.alerts,
+    })
+  }, [commitLocal])
 
   // Persist only changed records. State is updated only after Supabase confirms every write.
   const commit = React.useCallback(async (next: PmsState): Promise<string | null> => {
@@ -627,6 +646,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
     ...state,
     ready,
     now,
+    refresh,
     roomById: (id) => state.rooms.find((r) => r.id === id),
     activeBookingForRoom: (roomId) =>
       state.bookings.find((b) => b.roomId === roomId && b.status === 'checked_in'),
