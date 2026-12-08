@@ -5,6 +5,8 @@ import { TooltipProvider } from '@/components/ui/tooltip'
 import { NotFoundPage } from '@/components/error-pages'
 import { AppShell } from '@/components/app-shell'
 import { PmsProvider } from '@/lib/pms-store'
+import { AuthProvider } from '@/lib/auth'
+import { AuthGate } from '@/components/auth-gate'
 
 import '../styles.css'
 
@@ -72,9 +74,13 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         <TooltipProvider>
-          <PmsProvider>
-            <AppShell>{children}</AppShell>
-          </PmsProvider>
+          <AuthProvider>
+            <PmsProvider>
+              <AuthGate>
+                <AppShell>{children}</AppShell>
+              </AuthGate>
+            </PmsProvider>
+          </AuthProvider>
         </TooltipProvider>
         <Toaster />
         <Scripts />
