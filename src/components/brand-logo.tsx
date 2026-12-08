@@ -1,38 +1,24 @@
 import { cn } from '@/lib/utils'
 
-/** RADEN KOST mark: a gold key-crown over a navy tile. */
+/** Compact RADEN KOST monogram for small navigation surfaces. */
 export function BrandMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 40 40" aria-hidden="true" className={cn('size-9', className)}>
-      <rect width="40" height="40" rx="10" fill="#e0b34a" />
-      <path d="M10 15l5 4 5-7 5 7 5-4-2 12H12z" fill="#0f1b3d" />
-      <rect x="12" y="29" width="16" height="3" rx="1.5" fill="#0f1b3d" />
+      <rect width="40" height="40" rx="9" fill="#050505" stroke="#e0b34a" strokeWidth="1.5" />
+      <path d="M8 29V11h8c5 0 7 2 7 5 0 3-2 5-6 5h-3l11 8" fill="none" stroke="#f4f4f4" strokeWidth="2.5" strokeLinecap="square" />
+      <path d="M24 12l-6 7 9 10" fill="none" stroke="#e0b34a" strokeWidth="2" />
     </svg>
   )
 }
 
-export function BrandLogo({ tone = 'light', className }: { tone?: 'light' | 'dark'; className?: string }) {
+export function BrandLogo({ className }: { tone?: 'light' | 'dark'; className?: string }) {
   return (
-    <div className={cn('flex items-center gap-3', className)}>
-      <BrandMark />
-      <div className="leading-tight">
-        <div
-          className={cn(
-            'text-[15px] font-extrabold tracking-[0.18em]',
-            tone === 'light' ? 'text-white' : 'text-[#0f1b3d]',
-          )}
-        >
-          RADEN KOST
-        </div>
-        <div
-          className={cn(
-            'text-[9.5px] font-semibold tracking-[0.16em] uppercase',
-            tone === 'light' ? 'text-[#e0b34a]' : 'text-[#b08425]',
-          )}
-        >
-          Property Management System
-        </div>
-      </div>
+    <div className={cn('w-full', className)}>
+      <img
+        src="/raden-kost-logo.svg"
+        alt="RADEN KOST — Sewa Kos Harian"
+        className="block h-auto w-full max-w-[208px] object-contain"
+      />
     </div>
   )
 }
