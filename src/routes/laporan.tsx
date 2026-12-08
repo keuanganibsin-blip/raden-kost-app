@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { createFileRoute } from '@tanstack/react-router'
-import { BarChart3, Download, FileSpreadsheet, FileText, Printer } from 'lucide-react'
+import { BarChart3, FileSpreadsheet, FileText } from 'lucide-react'
 
 import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
