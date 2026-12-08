@@ -37,7 +37,7 @@ function Dashboard() {
   return (
     <div className="mx-auto max-w-content">
       <PageHeader
-        title="Dasbor"
+        title="Dashboard"
         subtitle="Ringkasan operasional RADEN KOST hari ini."
         actions={
           <>
