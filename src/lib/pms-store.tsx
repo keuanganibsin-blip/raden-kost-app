@@ -484,7 +484,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
         return fail('Status terisi/dipesan diatur otomatis lewat check-in dan reservasi.')
       if (room.status === 'occupied')
         return fail(`Kamar ${room.number} masih ditempati tamu. Lakukan check-out terlebih dahulu.`)
-      let next = status
+      let next: RoomStatus = status
       // A ready room with a reservation in the next 24 hours shows as reserved.
       if (status === 'available' && hasSoonReservation(s.bookings, roomId, Date.now())) next = 'reserved'
       commit({ ...s, rooms: setRoom(s.rooms, roomId, next) })
