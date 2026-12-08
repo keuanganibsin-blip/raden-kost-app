@@ -17,7 +17,7 @@ export function BrandLogo({ className }: { tone?: 'light' | 'dark'; className?: 
       <img
         src="/raden-kost-logo.svg"
         alt="RADEN KOST — Sewa Kos Harian"
-        className="block h-16 w-40 object-contain opacity-80"
+        className="block h-[72px] w-44 object-contain opacity-80"
       />
     </div>
   )
