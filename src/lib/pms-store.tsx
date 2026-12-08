@@ -453,7 +453,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
   )
 
   const checkOut = React.useCallback(
-    (bookingId: string): ActionResult => {
+    async (bookingId: string): Promise<ActionResult> => {
       const s = stateRef.current
       const b = s.bookings.find((x) => x.id === bookingId)
       if (!b || b.status !== 'checked_in') return fail('Tamu ini tidak sedang menginap.')
@@ -499,7 +499,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
   )
 
   const cancelBooking = React.useCallback(
-    (bookingId: string): ActionResult => {
+    async (bookingId: string): Promise<ActionResult> => {
       const s = stateRef.current
       const b = s.bookings.find((x) => x.id === bookingId)
       if (!b || b.status !== 'reserved') return fail('Hanya reservasi yang belum check-in yang dapat dibatalkan.')
