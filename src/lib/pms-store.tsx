@@ -249,51 +249,65 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
   }, [commitLocal])
 
   // Persist only changed records. State is updated only after Supabase confirms every write.
+  // Persist the whole operational change through one PostgreSQL function call.
+  // PostgreSQL rolls back every booking, payment, and room change if any part fails.
   const commit = React.useCallback(async (next: PmsState): Promise<string | null> => {
     const previous = stateRef.current
     try {
-      const client = getSupabaseBrowserClient()
-      for (const booking of next.bookings) {
+      const bookingChanges = next.bookings.flatMap((booking) => {
         const old = previous.bookings.find((item) => item.id === booking.id)
-        if (old && JSON.stringify(old) === JSON.stringify(booking)) continue
-        const payload = {
-          booking_code: booking.code, room_id: booking.roomId, guest_name: booking.guestName,
-          phone: booking.phone, id_number: booking.idNumber ?? null, check_in: booking.checkIn,
-          check_out: booking.checkOut, rental_type: booking.rentalType, duration: booking.duration,
-          rate: booking.rate, discount: booking.discount, total: booking.total,
-          status: booking.status, notes: booking.notes ?? null,
-        }
-        const result = old
-          ? await client.from('bookings').update(payload).eq('id', booking.id)
-          : await client.from('bookings').insert({ id: booking.id, ...payload })
-        if (result.error) throw result.error
-      }
-      for (const payment of next.payments) {
-        if (previous.payments.some((item) => item.id === payment.id)) continue
-        const { error } = await client.from('payments').insert({
-          id: payment.id, payment_code: payment.code, booking_id: payment.bookingId,
-          paid_at: payment.paidAt, amount: payment.amount, method: payment.method,
-          kind: payment.kind, notes: payment.notes ?? null,
-        })
-        if (error) throw error
-      }
-      for (const room of next.rooms) {
+        if (old && JSON.stringify(old) === JSON.stringify(booking)) return []
+        return [{
+          operation: old ? 'update' : 'insert',
+          id: booking.id,
+          booking_code: booking.code,
+          room_id: booking.roomId,
+          guest_name: booking.guestName,
+          phone: booking.phone,
+          id_number: booking.idNumber ?? null,
+          check_in: booking.checkIn,
+          check_out: booking.checkOut,
+          rental_type: booking.rentalType,
+          duration: booking.duration,
+          rate: booking.rate,
+          discount: booking.discount,
+          total: booking.total,
+          status: booking.status,
+          notes: booking.notes ?? null,
+        }]
+      })
+      const paymentChanges = next.payments
+        .filter((payment) => !previous.payments.some((item) => item.id === payment.id))
+        .map((payment) => ({
+          id: payment.id,
+          payment_code: payment.code,
+          booking_id: payment.bookingId,
+          paid_at: payment.paidAt,
+          amount: payment.amount,
+          method: payment.method,
+          kind: payment.kind,
+          notes: payment.notes ?? null,
+        }))
+      const roomChanges = next.rooms.flatMap((room) => {
         const old = previous.rooms.find((item) => item.id === room.id)
-        if (!old) continue
-        if (old.status !== room.status) {
-          const { error } = await client.rpc('staff_set_room_status', {
-            p_room_id: room.id, p_status: room.status, p_reason: 'Perubahan status melalui aplikasi RADEN KOST',
-          })
-          if (error) throw error
-        }
+        if (!old) return []
+        const change: Record<string, string | number> = { id: room.id }
+        if (old.status !== room.status) change.status = room.status
         if (JSON.stringify(old.rates) !== JSON.stringify(room.rates)) {
-          const { error } = await client.from('rooms').update({
-            rate_hourly: room.rates.hourly, rate_daily: room.rates.daily,
-            rate_weekly: room.rates.weekly, rate_monthly: room.rates.monthly,
-          }).eq('id', room.id)
-          if (error) throw error
+          change.rate_hourly = room.rates.hourly
+          change.rate_daily = room.rates.daily
+          change.rate_weekly = room.rates.weekly
+          change.rate_monthly = room.rates.monthly
         }
-      }
+        return Object.keys(change).length > 1 ? [change] : []
+      })
+
+      const { error } = await getSupabaseBrowserClient().rpc('staff_commit_pms_changes', {
+        p_bookings: bookingChanges,
+        p_payments: paymentChanges,
+        p_rooms: roomChanges,
+      })
+      if (error) throw error
       stateRef.current = next
       setState(next)
       return null
@@ -408,7 +422,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       const id = newId('bk')
       const booking: Booking = {
         id,
-        code: `RK-${Date.now()}`,
+        code: `RK-${Date.now()}-${id.slice(0, 8).toUpperCase()}`,
         roomId: room.id,
         guestName: name,
         phone,
@@ -426,9 +440,10 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       }
       const payments = [...s.payments]
       if (input.deposit > 0) {
+        const depositPaymentId = newId('pay')
         payments.push({
-          id: newId('pay'),
-          code: `TRX-${Date.now()}`,
+          id: depositPaymentId,
+          code: `TRX-${Date.now()}-${depositPaymentId.slice(0, 8).toUpperCase()}`,
           bookingId: id,
           paidAt: new Date(t).toISOString(),
           amount: input.deposit,
@@ -591,7 +606,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
           ...s.payments,
           {
             id,
-            code: `TRX-${Date.now()}`,
+            code: `TRX-${Date.now()}-${id.slice(0, 8).toUpperCase()}`,
             bookingId: b.id,
             paidAt: new Date().toISOString(),
             amount: input.amount,
