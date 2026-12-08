@@ -1,6 +1,6 @@
 import * as React from 'react'
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Bell, Menu, Plus } from 'lucide-react'
+import { Bell, LogOut, Menu, Plus } from 'lucide-react'
 
 import { BrandLogo, BrandMark } from '@/components/brand-logo'
 import { BookingDialog } from '@/components/bookings/booking-dialog'
@@ -8,7 +8,7 @@ import { CheckoutAlertDialog } from '@/components/checkout-alert'
 import { RoomDetailSheet } from '@/components/rooms/room-detail-sheet'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
-import { STAFF_ON_DUTY } from '@/data/fixtures'
+import { useAuth } from '@/lib/auth'
 import { formatLongDate, formatTime } from '@/lib/format'
 import { MOBILE_PRIMARY, NAV_ITEMS, type NavItem } from '@/lib/navigation'
 import { usePms } from '@/lib/pms-store'
@@ -52,18 +52,29 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 function StaffCard() {
+  const { profile, signOut } = useAuth()
+  const name = profile?.full_name ?? 'Pengguna RADEN KOST'
+  const roleLabel =
+    profile?.role === 'owner' ? 'Owner' : profile?.role === 'admin' ? 'Administrator' : 'Resepsionis'
+
   return (
     <div className="flex items-center gap-3 rounded-xl bg-sidebar-accent/70 p-3">
-      <div className="grid size-9 place-items-center rounded-full bg-gold text-sm font-bold text-[#0f1b3d]">
-        {STAFF_ON_DUTY.name
-          .split(' ')
-          .map((p) => p[0])
-          .join('')}
+      <div className="grid size-9 shrink-0 place-items-center rounded-full bg-gold text-sm font-bold text-[#0f1b3d]">
+        {name.split(' ').map((part) => part[0]).join('').slice(0, 2).toUpperCase()}
       </div>
-      <div className="min-w-0 leading-tight">
-        <div className="truncate text-sm font-semibold text-white">{STAFF_ON_DUTY.name}</div>
-        <div className="text-xs text-sidebar-foreground/80">{STAFF_ON_DUTY.role} · Shift Pagi</div>
+      <div className="min-w-0 flex-1 leading-tight">
+        <div className="truncate text-sm font-semibold text-white">{name}</div>
+        <div className="text-xs text-sidebar-foreground/80">{roleLabel}</div>
       </div>
+      <button
+        type="button"
+        onClick={() => void signOut()}
+        className="grid size-8 shrink-0 place-items-center rounded-md text-sidebar-foreground/80 hover:bg-sidebar-accent hover:text-white"
+        aria-label="Keluar dari akun"
+        title="Keluar"
+      >
+        <LogOut className="size-4" />
+      </button>
     </div>
   )
 }
