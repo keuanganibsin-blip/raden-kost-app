@@ -36,7 +36,8 @@ type OnlineRequest = {
 }
 
 function whatsappUrl(phone: string, message: string) {
-  const digits = phone.replace(/\D/g, '').replace(/^0/, '62')
+  const rawDigits = phone.replace(/\D/g, '')
+  const digits = rawDigits.startsWith('62') ? rawDigits : rawDigits.startsWith('0') ? `62${rawDigits.slice(1)}` : `62${rawDigits}`
   return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`
 }
 
@@ -78,7 +79,7 @@ function OnlineRequestsPage() {
         url: whatsappUrl(request.phone, `Halo ${request.guest_name}, pengajuan booking RADEN KOST Anda telah DISETUJUI.\n\nKode booking: ${request.booking_code}\nKamar: ${request.rooms?.room_number ?? '-'}\nCheck-in: ${formatDateTime(request.check_in)} WIB\nCheck-out: ${formatDateTime(request.check_out)} WIB\nTotal: ${formatIDR(Number(request.total))}\n\nTerima kasih telah memilih RADEN KOST.`),
         label: 'Kirim konfirmasi persetujuan via WhatsApp',
       })
-      await load()
+      await Promise.all([load(), refreshPms()])
     } catch (cause) {
       toast.error(cause instanceof Error ? cause.message : 'Pengajuan gagal disetujui.')
       await load()
