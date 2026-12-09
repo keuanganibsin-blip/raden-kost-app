@@ -19,6 +19,7 @@ import { RENTAL_LABELS } from '@/lib/pricing'
 import { ROOM_STATUS } from '@/lib/room-status'
 import type { RentalType, RoomStatus, RoomType } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import { RoomPhotoManager } from '@/components/rooms/room-photo-manager'
 
 export const Route = createFileRoute('/kamar')({
   head: () => ({ meta: [{ title: 'Kamar & Tarif — RADEN KOST' }] }),
@@ -176,6 +177,7 @@ function RoomEditDialog({ room, onClose, onSaved }: { room: DbRoom | null; onClo
           <div className="flex flex-col gap-1.5"><Label>Lantai</Label><Input type="number" min="1" value={floor} onChange={(e) => setFloor(e.target.value)} /></div>
           <div className="col-span-2 flex flex-col gap-1.5"><Label>Jenis kamar</Label><Select value={type} onValueChange={(v) => setType(v as RoomType)}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{ROOM_TYPES.map((v) => <SelectItem key={v} value={v}>{v}</SelectItem>)}</SelectContent></Select></div>
         </div>
+        <RoomPhotoManager roomId={room.id} />
         <div className="flex flex-col gap-1.5"><Label>Fasilitas (pisahkan dengan koma)</Label><Textarea rows={3} value={facilities} onChange={(e) => setFacilities(e.target.value)} placeholder="AC, Kasur queen, Wi-Fi, Kamar mandi dalam" /></div>
         <div className="flex flex-col gap-1.5"><Label>Catatan kamar</Label><Textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Catatan tambahan (opsional)" /></div>
         <div><Label className="mb-2 block">Harga sewa (Rp)</Label><div className="grid grid-cols-2 gap-3">
