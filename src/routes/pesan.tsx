@@ -135,6 +135,10 @@ function PublicBookingPage() {
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!selectedRoom || !checkIn) return
+    if (rentalType === 'hourly' && duration < 2) {
+      setSubmitError('Minimal booking per jam adalah 2 jam.')
+      return
+    }
     setSubmitting(true)
     setSubmitError('')
     try {
@@ -210,12 +214,16 @@ function PublicBookingPage() {
               <Input className="mt-2" type="datetime-local" value={checkIn} onChange={(event) => setCheckIn(event.target.value)} required />
             </label>
             <label className="text-sm font-semibold">Jenis sewa
-              <select className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={rentalType} onChange={(event) => setRentalType(event.target.value as RentalType)}>
+              <select className="mt-2 h-10 w-full rounded-md border border-input bg-background px-3 text-sm" value={rentalType} onChange={(event) => {
+                  const nextType = event.target.value as RentalType
+                  setRentalType(nextType)
+                  if (nextType === 'hourly') setDuration((current) => Math.max(2, current))
+                }}>
                 {RENTAL_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
               </select>
             </label>
             <label className="text-sm font-semibold">Durasi ({RENTAL_OPTIONS.find((option) => option.value === rentalType)?.unit})
-              <Input className="mt-2" type="number" min={1} max={90} value={duration} onChange={(event) => setDuration(Math.max(1, Math.min(90, Number(event.target.value) || 1)))} />
+              <Input className="mt-2" type="number" min={rentalType === 'hourly' ? 2 : 1} max={90} value={duration} onChange={(event) => setDuration(Math.max(rentalType === 'hourly' ? 2 : 1, Math.min(90, Number(event.target.value) || (rentalType === 'hourly' ? 2 : 1))))} />
             </label>
           </div>
 

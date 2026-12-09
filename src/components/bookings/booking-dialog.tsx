@@ -93,7 +93,7 @@ function BookingForm({ initialRoomId, onDone }: { initialRoomId: string; onDone:
     if (!roomId) errs.room = 'Pilih kamar.'
     if (guestName.trim().length < 2) errs.guestName = 'Nama tamu wajib diisi.'
     if (!/^(\+62|62|0)8\d{7,12}$/.test(phone.replace(/[\s-]/g, ''))) errs.phone = 'Contoh format: 081234567890'
-    if (n < 1) errs.duration = 'Minimal 1.'
+    if (n < (rentalType === 'hourly' ? 2 : 1)) errs.duration = rentalType === 'hourly' ? 'Minimal booking per jam adalah 2 jam.' : 'Minimal 1.'
     if (!checkInIso) errs.checkIn = 'Tanggal & jam check-in wajib diisi.'
     if (disc > subtotal) errs.discount = 'Diskon melebihi harga sewa.'
     if (dep > total) errs.deposit = 'Melebihi total tagihan.'
@@ -171,7 +171,10 @@ function BookingForm({ initialRoomId, onDone }: { initialRoomId: string; onDone:
                 type="button"
                 role="radio"
                 aria-checked={rentalType === t}
-                onClick={() => setRentalType(t)}
+                onClick={() => {
+                  setRentalType(t)
+                  if (t === 'hourly') setDuration((current) => String(Math.max(2, Number(current) || 0)))
+                }}
                 className={cn(
                   'rounded-md px-1 py-1.5 text-xs font-semibold transition-colors motion-reduce:transition-none',
                   rentalType === t ? 'bg-card text-primary shadow-sm' : 'text-muted-foreground hover:text-foreground',
@@ -183,7 +186,7 @@ function BookingForm({ initialRoomId, onDone }: { initialRoomId: string; onDone:
           </div>
         </Field>
         <Field label={`Durasi (${RENTAL_UNITS[rentalType]})`} error={errors.duration} htmlFor="bk-dur">
-          <Input id="bk-dur" type="number" min={1} value={duration} onChange={(e) => setDuration(e.target.value)} />
+          <Input id="bk-dur" type="number" min={rentalType === 'hourly' ? 2 : 1} value={duration} onChange={(e) => setDuration(String(Math.max(rentalType === 'hourly' ? 2 : 1, Math.min(90, Number(e.target.value) || (rentalType === 'hourly' ? 2 : 1)))))} />
         </Field>
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
