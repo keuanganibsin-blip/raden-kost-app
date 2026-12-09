@@ -186,7 +186,7 @@ function BookingForm({ initialRoomId, onDone }: { initialRoomId: string; onDone:
           </div>
         </Field>
         <Field label={`Durasi (${RENTAL_UNITS[rentalType]})`} error={errors.duration} htmlFor="bk-dur">
-          <Input id="bk-dur" type="number" min={rentalType === 'hourly' ? 2 : 1} value={duration} onChange={(e) => setDuration(e.target.value)} />
+          <Input id="bk-dur" type="number" min={rentalType === 'hourly' ? 2 : 1} value={duration} onChange={(e) => setDuration(String(Math.max(rentalType === 'hourly' ? 2 : 1, Math.min(90, Number(e.target.value) || (rentalType === 'hourly' ? 2 : 1)))))} />
         </Field>
         <div className="flex flex-col gap-1.5">
           <div className="flex items-center justify-between">
