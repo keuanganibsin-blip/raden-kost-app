@@ -10,6 +10,7 @@ import { useAuth } from '@/lib/auth'
 import { getSupabaseBrowserClient } from '@/lib/supabase'
 import { formatDateTime, formatIDR } from '@/lib/format'
 import { RENTAL_LABELS } from '@/lib/pricing'
+import { usePms } from '@/lib/pms-store'
 
 export const Route = createFileRoute('/pengajuan-online')({
   head: () => ({ meta: [{ title: 'Pengajuan Online — RADEN KOST' }] }),
@@ -41,6 +42,7 @@ function whatsappUrl(phone: string, message: string) {
 
 function OnlineRequestsPage() {
   const { profile } = useAuth()
+  const { refresh: refreshPms } = usePms()
   const [requests, setRequests] = React.useState<OnlineRequest[]>([])
   const [loading, setLoading] = React.useState(true)
   const [busyId, setBusyId] = React.useState('')
