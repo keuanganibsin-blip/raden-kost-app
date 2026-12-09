@@ -1,4 +1,4 @@
-import { HeadContent, Scripts, createRootRoute } from '@tanstack/react-router'
+import { HeadContent, Scripts, createRootRoute, useRouterState } from '@tanstack/react-router'
 
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
@@ -41,17 +41,22 @@ export const Route = createRootRoute({
 })
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
+  const isPublicBookingRoute = pathname === '/pesan' || pathname === '/cek-booking'
+
   return (
     <html lang="id">
       <head><HeadContent /></head>
       <body>
         <ThemeProvider>
           <TooltipProvider>
-            <AuthProvider>
-              <PmsProvider>
-                <AuthGate><AppShell>{children}</AppShell></AuthGate>
-              </PmsProvider>
-            </AuthProvider>
+            {isPublicBookingRoute ? children : (
+              <AuthProvider>
+                <PmsProvider>
+                  <AuthGate><AppShell>{children}</AppShell></AuthGate>
+                </PmsProvider>
+              </AuthProvider>
+            )}
           </TooltipProvider>
           <Toaster />
         </ThemeProvider>

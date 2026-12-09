@@ -1,5 +1,5 @@
 import * as React from 'react'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import { Plus, Search } from 'lucide-react'
 
 import { PageHeader } from '@/components/page-header'
@@ -67,9 +67,12 @@ function ReservationsPage() {
         title="Reservasi"
         subtitle="Semua booking per jam, harian, mingguan, dan bulanan. Klik baris untuk membuka detail dan aksi."
         actions={
-          <Button onClick={() => openBooking(null)}>
-            <Plus /> Booking Baru
-          </Button>
+          <>
+            <Button variant="outline" asChild><Link to="/pengajuan-online">Pengajuan Online</Link></Button>
+            <Button onClick={() => openBooking(null)}>
+              <Plus /> Booking Baru
+            </Button>
+          </>
         }
       />
       <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
