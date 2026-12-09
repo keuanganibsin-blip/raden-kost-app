@@ -185,8 +185,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
   // Load real operational records from Supabase; never display demo fixtures as live data.
   React.useEffect(() => {
     let active = true
-    const t = Date.now()
-    setNow(t)
+    queueMicrotask(() => { if (active) setNow(Date.now()) })
     const load = async () => {
       try {
         const client = getSupabaseBrowserClient()
@@ -218,7 +217,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
         if (active) setReady(true)
       }
     }
-    void load()
+    queueMicrotask(() => { if (active) void load() })
     const tick = window.setInterval(() => setNow(Date.now()), 10_000)
     window.addEventListener('pointerdown', unlockAudio, { once: true })
     window.addEventListener('keydown', unlockAudio, { once: true })
