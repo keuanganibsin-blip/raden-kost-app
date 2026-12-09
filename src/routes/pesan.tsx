@@ -74,6 +74,7 @@ function calculateCheckOut(checkIn: string, type: RentalType, duration: number) 
 
 function PublicBookingPage() {
   const [rooms, setRooms] = React.useState<PublicRoom[]>([])
+  const [roomPhotos, setRoomPhotos] = React.useState<Record<string, string[]>>({})
   const [loadingRooms, setLoadingRooms] = React.useState(true)
   const [roomError, setRoomError] = React.useState('')
   const [checkIn, setCheckIn] = React.useState('')
@@ -105,6 +106,14 @@ function PublicBookingPage() {
       })
       if (error) throw error
       setRooms((data ?? []) as PublicRoom[])
+      const { data: photoRows, error: photoError } = await client.from('room_images').select('room_id, storage_path').order('sort_order').order('created_at')
+      if (photoError) throw photoError
+      const photos: Record<string, string[]> = {}
+      for (const photo of photoRows ?? []) {
+        const { data: publicFile } = client.storage.from('room-photos').getPublicUrl(photo.storage_path)
+        ;(photos[photo.room_id] ??= []).push(publicFile.publicUrl)
+      }
+      setRoomPhotos(photos)
       if (selectedRoomId && !(data ?? []).some((room: PublicRoom) => room.room_id === selectedRoomId && room.is_available)) {
         setSelectedRoomId('')
       }
@@ -228,8 +237,10 @@ function PublicBookingPage() {
                   <div className="grid gap-3 sm:grid-cols-2">
                     {items.map((room) => {
                       const rate = Number(room[`rate_${rentalType}` as keyof PublicRoom])
+                      const photos = roomPhotos[room.room_id] ?? []
                       return (
                         <button key={room.room_id} type="button" disabled={!room.is_available} onClick={() => setSelectedRoomId(room.room_id)} className={`rounded-xl border p-4 text-left transition ${selectedRoomId === room.room_id ? 'border-[#1b3a8c] bg-blue-50 ring-2 ring-[#1b3a8c]/15' : 'border-slate-200'} ${room.is_available ? 'hover:border-[#1b3a8c]' : 'cursor-not-allowed bg-slate-50 opacity-60'}`}>
+                          {photos.length > 0 ? <img src={photos[0]} alt={"Foto kamar " + room.room_number} className="mb-3 aspect-[16/9] w-full rounded-lg object-cover" /> : <div className="mb-3 flex aspect-[16/9] items-center justify-center rounded-lg bg-slate-100 text-xs text-slate-400">Foto kamar belum tersedia</div>}
                           <div className="flex items-center justify-between"><span className="font-bold">Kamar {room.room_number}</span><span className={`rounded-full px-2 py-1 text-[11px] font-bold ${room.is_available ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}>{room.is_available ? 'Tersedia' : 'Tidak tersedia'}</span></div>
                           <p className="mt-2 text-lg font-extrabold text-[#1b3a8c]">{formatIDR(rate)} <span className="text-xs font-medium text-slate-500">/ {RENTAL_OPTIONS.find((option) => option.value === rentalType)?.unit}</span></p>
                           <p className="mt-2 text-xs text-slate-500">Lantai {room.floor}</p>
