@@ -66,7 +66,11 @@ function OnlineRequestsPage() {
     }
   }, [])
 
-  React.useEffect(() => { void load() }, [load])
+  React.useEffect(() => {
+    let active = true
+    queueMicrotask(() => { if (active) void load() })
+    return () => { active = false }
+  }, [load])
 
   const approve = async (request: OnlineRequest) => {
     setBusyId(request.id)
