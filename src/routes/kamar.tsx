@@ -111,30 +111,22 @@ function RoomsPage() {
         )}
       </div>
       <p className="mt-3 text-xs text-muted-foreground">Perubahan tarif hanya berlaku untuk booking baru. Booking yang sudah tercatat tetap memakai tarif saat transaksi dibuat.</p>
-      <RoomEditDialog room={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await loadRooms(); await refresh() }} />
+      <RoomEditDialog key={editing?.id ?? 'closed'} room={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await loadRooms(); await refresh() }} />
     </div>
   )
 }
 
 function RoomEditDialog({ room, onClose, onSaved }: { room: DbRoom | null; onClose: () => void; onSaved: () => Promise<void> }) {
-  const [number, setNumber] = React.useState('')
-  const [type, setType] = React.useState<RoomType>('REGULER')
-  const [floor, setFloor] = React.useState('1')
-  const [facilities, setFacilities] = React.useState('')
-  const [note, setNote] = React.useState('')
-  const [rates, setRates] = React.useState<Record<RentalType, string>>({ hourly: '', daily: '', weekly: '', monthly: '' })
+  const [number, setNumber] = React.useState(room?.room_number ?? '')
+  const [type, setType] = React.useState<RoomType>(room?.room_type ?? 'REGULER')
+  const [floor, setFloor] = React.useState(String(room?.floor ?? 1))
+  const [facilities, setFacilities] = React.useState((room?.facilities ?? []).join(', '))
+  const [note, setNote] = React.useState(room?.note ?? '')
+  const [rates, setRates] = React.useState<Record<RentalType, string>>(() => {
+    const initial = room ? toRates(room) : { hourly: 0, daily: 0, weekly: 0, monthly: 0 }
+    return { hourly: String(initial.hourly), daily: String(initial.daily), weekly: String(initial.weekly), monthly: String(initial.monthly) }
+  })
   const [saving, setSaving] = React.useState(false)
-
-  React.useEffect(() => {
-    if (!room) return
-    const r = toRates(room)
-    setNumber(room.room_number)
-    setType(room.room_type)
-    setFloor(String(room.floor))
-    setFacilities((room.facilities ?? []).join(', '))
-    setNote(room.note ?? '')
-    setRates({ hourly: String(r.hourly), daily: String(r.daily), weekly: String(r.weekly), monthly: String(r.monthly) })
-  }, [room])
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
