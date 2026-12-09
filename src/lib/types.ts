@@ -1,6 +1,4 @@
-// Domain types for RADEN KOST. These mirror the planned database tables
-// (rooms, bookings, payments, notification_logs) so the stub store in
-// `pms-store.tsx` can later be swapped for real persistence without UI changes.
+// Domain types for RADEN KOST operational data.
 
 export type RoomStatus =
   | 'available'
@@ -10,8 +8,7 @@ export type RoomStatus =
   | 'dirty'
   | 'cleaning'
 
-export type RoomType = 'Standar' | 'Superior' | 'Deluxe' | 'VIP'
-
+export type RoomType = 'REGULER' | 'EXECUTIVE'
 export type RentalType = 'hourly' | 'daily' | 'weekly' | 'monthly'
 
 export interface RoomRates {
@@ -33,7 +30,6 @@ export interface Room {
 }
 
 export type BookingStatus = 'reserved' | 'checked_in' | 'checked_out' | 'cancelled'
-
 export interface Booking {
   id: string
   code: string
@@ -41,8 +37,8 @@ export interface Booking {
   guestName: string
   phone: string
   idNumber?: string
-  checkIn: string // ISO (UTC)
-  checkOut: string // ISO (UTC)
+  checkIn: string
+  checkOut: string
   rentalType: RentalType
   duration: number
   rate: number
@@ -55,12 +51,11 @@ export interface Booking {
 
 export type PaymentMethod = 'cash' | 'transfer' | 'qris'
 export type PaymentKind = 'deposit' | 'partial' | 'settlement'
-
 export interface Payment {
   id: string
   code: string
   bookingId: string
-  paidAt: string // ISO (UTC)
+  paidAt: string
   amount: number
   method: PaymentMethod
   kind: PaymentKind
@@ -77,5 +72,4 @@ export interface CheckoutAlert {
 }
 
 export type PaymentStatus = 'paid' | 'partial' | 'unpaid'
-
 export type ActionResult = { ok: true; id?: string } | { ok: false; error: string }

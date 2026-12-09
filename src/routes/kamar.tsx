@@ -27,7 +27,7 @@ export const Route = createFileRoute('/kamar')({
 })
 
 const RATE_KEYS: RentalType[] = ['hourly', 'daily', 'weekly', 'monthly']
-const ROOM_TYPES: RoomType[] = ['Standar', 'Superior', 'Deluxe', 'VIP']
+const ROOM_TYPES: RoomType[] = ['REGULER', 'EXECUTIVE']
 
 interface DbRoom {
   id: string
@@ -75,7 +75,7 @@ function RoomsPage() {
     <div className="mx-auto max-w-content">
       <PageHeader
         title="Kamar & Tarif"
-        subtitle="Data 18 kamar tersimpan di Supabase. Jenis, lantai, fasilitas, catatan, dan seluruh tarif dapat diubah kapan saja."
+        subtitle="Data 9 kamar tersimpan di Supabase. Jenis, lantai, fasilitas, catatan, dan seluruh tarif dapat diubah kapan saja."
       />
       <div className="mb-3 flex justify-end">
         <Button variant="outline" size="sm" onClick={() => void loadRooms()}><RefreshCw /> Muat ulang</Button>
@@ -117,7 +117,7 @@ function RoomsPage() {
 
 function RoomEditDialog({ room, onClose, onSaved }: { room: DbRoom | null; onClose: () => void; onSaved: () => Promise<void> }) {
   const [number, setNumber] = React.useState('')
-  const [type, setType] = React.useState<RoomType>('Standar')
+  const [type, setType] = React.useState<RoomType>('REGULER')
   const [floor, setFloor] = React.useState('1')
   const [facilities, setFacilities] = React.useState('')
   const [note, setNote] = React.useState('')
