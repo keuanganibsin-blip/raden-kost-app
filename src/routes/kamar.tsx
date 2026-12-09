@@ -20,6 +20,7 @@ import { ROOM_STATUS } from '@/lib/room-status'
 import type { RentalType, RoomStatus, RoomType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { RoomPhotoManager } from '@/components/rooms/room-photo-manager'
+import { buildRoomUpdate } from '@/lib/room-update'
 
 export const Route = createFileRoute('/kamar')({
   head: () => ({ meta: [{ title: 'Kamar & Tarif — RADEN KOST' }] }),
@@ -148,20 +149,30 @@ function RoomEditDialog({ room, onClose, onSaved }: { room: DbRoom | null; onClo
       return
     }
     setSaving(true)
-    const { error } = await getSupabaseBrowserClient().from('rooms').update({
-      room_number: number.trim(),
-      room_type: type,
+    const updates = buildRoomUpdate({
+      originalRoomNumber: room.room_number,
+      roomNumber: number,
+      roomType: type,
       floor: Number(floor),
       facilities: facilities.split(',').map((v) => v.trim()).filter(Boolean),
       note: note.trim() || null,
-      rate_hourly: parsed.hourly,
-      rate_daily: parsed.daily,
-      rate_weekly: parsed.weekly,
-      rate_monthly: parsed.monthly,
-    }).eq('id', room.id)
+      rates: parsed,
+    })
+    const { data, error } = await getSupabaseBrowserClient()
+      .from('rooms')
+      .update(updates)
+      .eq('id', room.id)
+      .select('id')
+      .maybeSingle()
     setSaving(false)
     if (error) {
-      toast.error(`Gagal menyimpan: ${error.message}`)
+      toast.error(error.code === '23505'
+        ? 'Nomor kamar sudah digunakan oleh kamar lain. Periksa kembali nomor kamar.'
+        : `Gagal menyimpan: ${error.message}`)
+      return
+    }
+    if (!data) {
+      toast.error('Kamar tidak ditemukan atau perubahan tidak dapat disimpan. Muat ulang data kamar lalu coba lagi.')
       return
     }
     toast.success(`Detail kamar ${number.trim()} berhasil disimpan`)
