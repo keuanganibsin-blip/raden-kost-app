@@ -1,15 +1,19 @@
 # RADEN KOST — Property Management System
 
-RADEN KOST is an Indonesian-language front-desk and property-management app for an 18-room boarding house. It supports hourly, daily, weekly, and monthly bookings; room and rate management; check-in/check-out; housekeeping; payments; and financial reporting. Currency is IDR and operating time is Asia/Jakarta (WIB).
+RADEN KOST is an Indonesian-language front-desk and property-management app for a 9-room boarding house. It supports hourly, daily, weekly, and monthly bookings; room and rate management; check-in/check-out; housekeeping; payments; and financial reporting. Currency is IDR and operating time is Asia/Jakarta (WIB).
 
 ## Production deployment
 
 - **Primary:** Cloudflare Workers — https://raden-kost-app.keuanganibsin.workers.dev
-- **Fallback:** Netlify — https://raden-kost-app.netlify.app
 - **Repository:** https://github.com/keuanganibsin-blip/raden-kost-app
 - **Database and authentication:** Supabase
 
 The Cloudflare deployment has been migrated and login has been verified. Existing room, booking, and payment data were confirmed intact after the migration. Keep the Netlify deployment available as a fallback.
+
+## Room inventory
+
+- 9 active rooms (current inventory is managed in Supabase)
+- Supported room types: `REGULER` and `EXECUTIVE`
 
 ## Main capabilities
 
@@ -41,4 +45,4 @@ For Cloudflare Workers, the build-time variables `VITE_SUPABASE_URL` and `VITE_S
 
 ## Project status
 
-The app is connected to Supabase and deployed to Cloudflare Workers. See [PLAN.md](PLAN.md) for the current delivery status and remaining optional work.
+The app is connected to Supabase and configured for deployment to Cloudflare Workers. The active production deployment should be verified in the Cloudflare dashboard after each release.
