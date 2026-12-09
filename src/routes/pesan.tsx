@@ -57,8 +57,19 @@ function calculateCheckOut(checkIn: string, type: RentalType, duration: number) 
   if (type === 'daily') return new Date(start.getTime() + duration * 24 * 60 * 60 * 1000).toISOString()
   if (type === 'weekly') return new Date(start.getTime() + duration * 7 * 24 * 60 * 60 * 1000).toISOString()
   const jakartaWallTime = new Date(start.getTime() + 7 * 60 * 60 * 1000)
-  jakartaWallTime.setUTCMonth(jakartaWallTime.getUTCMonth() + duration)
-  return new Date(jakartaWallTime.getTime() - 7 * 60 * 60 * 1000).toISOString()
+  const targetYear = jakartaWallTime.getUTCFullYear()
+  const targetMonth = jakartaWallTime.getUTCMonth() + duration
+  const targetDay = jakartaWallTime.getUTCDate()
+  const targetLastDay = new Date(Date.UTC(targetYear, targetMonth + 1, 0)).getUTCDate()
+  const target = new Date(Date.UTC(
+    targetYear,
+    targetMonth,
+    Math.min(targetDay, targetLastDay),
+    jakartaWallTime.getUTCHours(),
+    jakartaWallTime.getUTCMinutes(),
+    jakartaWallTime.getUTCSeconds(),
+  ))
+  return new Date(target.getTime() - 7 * 60 * 60 * 1000).toISOString()
 }
 
 function PublicBookingPage() {
