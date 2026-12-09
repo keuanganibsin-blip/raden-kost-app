@@ -46,6 +46,7 @@ export function RoomPhotoManager({ roomId }: { roomId: string }) {
     const { data: authData, error: authError } = await client.auth.getUser()
     if (authError || !authData.user) {
       toast.error('Sesi login tidak ditemukan. Silakan masuk kembali.')
+      setUploading(false)
       return
     }
     let uploaded = 0
