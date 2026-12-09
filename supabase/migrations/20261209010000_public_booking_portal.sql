@@ -23,6 +23,22 @@ create table if not exists public.public_booking_requests (
   constraint public_booking_requests_valid_period check (check_out > check_in)
 );
 
+-- Private throttling data; this schema is not exposed through the Supabase Data API.
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+create table if not exists private.public_booking_rate_limits (
+  id bigint generated always as identity primary key,
+  client_ip inet,
+  phone_hash text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists public_booking_rate_limits_ip_created_idx
+  on private.public_booking_rate_limits (client_ip, created_at desc);
+create index if not exists public_booking_rate_limits_phone_created_idx
+  on private.public_booking_rate_limits (phone_hash, created_at desc);
+alter table private.public_booking_rate_limits enable row level security;
+revoke all on table private.public_booking_rate_limits from public, anon, authenticated;
+
 create index if not exists public_booking_requests_status_created_idx
   on public.public_booking_requests (status, created_at desc);
 create index if not exists public_booking_requests_room_period_idx
@@ -127,6 +143,9 @@ declare
   v_check_out timestamptz;
   v_code text;
   v_phone text;
+  v_headers jsonb;
+  v_ip inet;
+  v_attempt_count integer;
 begin
   if char_length(btrim(coalesce(p_guest_name, ''))) not between 2 and 100 then
     raise exception 'Nama harus terdiri dari 2 sampai 100 karakter.';
@@ -138,6 +157,36 @@ begin
   if p_check_in is null or p_check_in < now() then
     raise exception 'Waktu check-in harus sekarang atau waktu mendatang.';
   end if;
+  v_headers := coalesce(nullif(current_setting('request.headers', true), '')::jsonb, '{}'::jsonb);
+  begin
+    v_ip := nullif(split_part(coalesce(v_headers->>'x-forwarded-for', ''), ',', 1), '')::inet;
+  exception when invalid_text_representation then
+    v_ip := null;
+  end;
+
+  select count(*) into v_attempt_count
+  from private.public_booking_rate_limits
+  where phone_hash = md5(v_phone)
+    and created_at > now() - interval '10 minutes';
+  if v_attempt_count >= 3 then
+    raise exception 'Terlalu banyak pengajuan dari nomor ini. Silakan coba lagi beberapa menit kemudian.';
+  end if;
+
+  if v_ip is not null then
+    select count(*) into v_attempt_count
+    from private.public_booking_rate_limits
+    where client_ip = v_ip
+      and created_at > now() - interval '10 minutes';
+    if v_attempt_count >= 8 then
+      raise exception 'Terlalu banyak pengajuan dari jaringan ini. Silakan coba lagi beberapa menit kemudian.';
+    end if;
+  end if;
+
+  insert into private.public_booking_rate_limits (client_ip, phone_hash)
+  values (v_ip, md5(v_phone));
+  delete from private.public_booking_rate_limits
+  where created_at < now() - interval '1 day';
+
   if p_duration is null or p_duration not between 1 and 90 then
     raise exception 'Durasi sewa tidak valid.';
   end if;
