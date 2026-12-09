@@ -1,9 +1,10 @@
 import * as React from 'react'
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, BedDouble, CalendarDays, CheckCircle2, Clock3, RefreshCw } from 'lucide-react'
+import { ArrowLeft, ArrowRight, BedDouble, CalendarDays, CheckCircle2, Clock3, Images, RefreshCw } from 'lucide-react'
 
 import { BrandLogo } from '@/components/brand-logo'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { getSupabaseBrowserClient } from '@/lib/supabase'
 import { formatIDR } from '@/lib/format'
@@ -75,6 +76,7 @@ function calculateCheckOut(checkIn: string, type: RentalType, duration: number) 
 function PublicBookingPage() {
   const [rooms, setRooms] = React.useState<PublicRoom[]>([])
   const [roomPhotos, setRoomPhotos] = React.useState<Record<string, string[]>>({})
+  const [photoGallery, setPhotoGallery] = React.useState<{ roomNumber: string; photos: string[]; index: number } | null>(null)
   const [loadingRooms, setLoadingRooms] = React.useState(true)
   const [roomError, setRoomError] = React.useState('')
   const [checkIn, setCheckIn] = React.useState('')
@@ -239,13 +241,20 @@ function PublicBookingPage() {
                       const rate = Number(room[`rate_${rentalType}` as keyof PublicRoom])
                       const photos = roomPhotos[room.room_id] ?? []
                       return (
-                        <button key={room.room_id} type="button" disabled={!room.is_available} onClick={() => setSelectedRoomId(room.room_id)} className={`rounded-xl border p-4 text-left transition ${selectedRoomId === room.room_id ? 'border-[#1b3a8c] bg-blue-50 ring-2 ring-[#1b3a8c]/15' : 'border-slate-200'} ${room.is_available ? 'hover:border-[#1b3a8c]' : 'cursor-not-allowed bg-slate-50 opacity-60'}`}>
-                          {photos.length > 0 ? <img src={photos[0]} alt={"Foto kamar " + room.room_number} className="mb-3 aspect-[16/9] w-full rounded-lg object-cover" /> : <div className="mb-3 flex aspect-[16/9] items-center justify-center rounded-lg bg-slate-100 text-xs text-slate-400">Foto kamar belum tersedia</div>}
-                          <div className="flex items-center justify-between"><span className="font-bold">Kamar {room.room_number}</span><span className={`rounded-full px-2 py-1 text-[11px] font-bold ${room.is_available ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}>{room.is_available ? 'Tersedia' : 'Tidak tersedia'}</span></div>
-                          <p className="mt-2 text-lg font-extrabold text-[#1b3a8c]">{formatIDR(rate)} <span className="text-xs font-medium text-slate-500">/ {RENTAL_OPTIONS.find((option) => option.value === rentalType)?.unit}</span></p>
-                          <p className="mt-2 text-xs text-slate-500">Lantai {room.floor}</p>
-                          <div className="mt-2 flex flex-wrap gap-1">{(room.facilities ?? []).map((facility) => <span key={facility} className="rounded bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{facility}</span>)}</div>
-                        </button>
+                        <article key={room.room_id} className={`overflow-hidden rounded-xl border transition ${selectedRoomId === room.room_id ? 'border-[#1b3a8c] bg-blue-50 ring-2 ring-[#1b3a8c]/15' : 'border-slate-200'} ${!room.is_available ? 'bg-slate-50 opacity-60' : 'hover:border-[#1b3a8c]'}`}>
+                          {photos.length > 0 ? (
+                            <button type="button" className="group relative block w-full" onClick={() => setPhotoGallery({ roomNumber: room.room_number, photos, index: 0 })} aria-label={`Lihat ${photos.length} foto Kamar ${room.room_number}`}>
+                              <img src={photos[0]} alt={`Foto kamar ${room.room_number}`} className="aspect-[16/9] w-full object-cover transition group-hover:scale-[1.02]" />
+                              <span className="absolute bottom-2 right-2 inline-flex items-center gap-1 rounded-full bg-black/65 px-2.5 py-1.5 text-[11px] font-semibold text-white"><Images className="size-3.5" /> {photos.length} foto · Lihat galeri</span>
+                            </button>
+                          ) : <div className="flex aspect-[16/9] items-center justify-center bg-slate-100 text-xs text-slate-400">Foto kamar belum tersedia</div>}
+                          <button type="button" disabled={!room.is_available} onClick={() => setSelectedRoomId(room.room_id)} className="block w-full p-4 text-left disabled:cursor-not-allowed">
+                            <div className="flex items-center justify-between"><span className="font-bold">Kamar {room.room_number}</span><span className={`rounded-full px-2 py-1 text-[11px] font-bold ${room.is_available ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}>{room.is_available ? 'Tersedia' : 'Tidak tersedia'}</span></div>
+                            <p className="mt-2 text-lg font-extrabold text-[#1b3a8c]">{formatIDR(rate)} <span className="text-xs font-medium text-slate-500">/ {RENTAL_OPTIONS.find((option) => option.value === rentalType)?.unit}</span></p>
+                            <p className="mt-2 text-xs text-slate-500">Lantai {room.floor}</p>
+                            <div className="mt-2 flex flex-wrap gap-1">{(room.facilities ?? []).map((facility) => <span key={facility} className="rounded bg-slate-100 px-2 py-1 text-[10px] text-slate-600">{facility}</span>)}</div>
+                          </button>
+                        </article>
                       )
                     })}
                   </div>
@@ -285,6 +294,28 @@ function PublicBookingPage() {
           )}
         </aside>
       </div>
+      <Dialog open={photoGallery !== null} onOpenChange={(open) => { if (!open) setPhotoGallery(null) }}>
+        <DialogContent className="w-[calc(100%-1.5rem)] max-w-4xl border-0 bg-[#101828] p-3 text-white sm:p-5">
+          <DialogTitle className="pr-10 text-base font-bold text-white">Galeri Foto Kamar {photoGallery?.roomNumber}</DialogTitle>
+          <DialogDescription className="text-xs text-white/65">{photoGallery ? `Foto ${photoGallery.index + 1} dari ${photoGallery.photos.length} · Geser melalui tombol atau pilih thumbnail.` : 'Galeri foto kamar'}</DialogDescription>
+          {photoGallery && (
+            <>
+              <div className="relative flex min-h-56 items-center justify-center overflow-hidden rounded-lg bg-black sm:min-h-[min(65vh,620px)]">
+                <img src={photoGallery.photos[photoGallery.index]} alt={`Foto ${photoGallery.index + 1} Kamar ${photoGallery.roomNumber}`} className="max-h-[min(65vh,620px)] w-full object-contain" />
+                {photoGallery.photos.length > 1 && <>
+                  <button type="button" onClick={() => setPhotoGallery((current) => current ? { ...current, index: (current.index - 1 + current.photos.length) % current.photos.length } : current)} className="absolute left-2 flex size-10 items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/85" aria-label="Foto sebelumnya"><ArrowLeft className="size-5" /></button>
+                  <button type="button" onClick={() => setPhotoGallery((current) => current ? { ...current, index: (current.index + 1) % current.photos.length } : current)} className="absolute right-2 flex size-10 items-center justify-center rounded-full bg-black/65 text-white hover:bg-black/85" aria-label="Foto berikutnya"><ArrowRight className="size-5" /></button>
+                </>}
+              </div>
+              {photoGallery.photos.length > 1 && <div className="flex gap-2 overflow-x-auto pb-1">
+                {photoGallery.photos.map((photo, index) => <button key={photo} type="button" onClick={() => setPhotoGallery((current) => current ? { ...current, index } : current)} className={`shrink-0 overflow-hidden rounded-md border-2 ${photoGallery.index === index ? 'border-[#e0b34a]' : 'border-transparent opacity-65 hover:opacity-100'}`} aria-label={`Tampilkan foto ${index + 1}`}>
+                  <img src={photo} alt={`Thumbnail foto ${index + 1}`} className="size-16 object-cover sm:size-20" />
+                </button>)}
+              </div>}
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
       <footer className="border-t border-slate-200 bg-white px-4 py-6 text-center text-xs text-slate-500">© {new Date().getFullYear()} RADEN KOST · <Link to="/cek-booking" className="font-semibold text-[#1b3a8c] hover:underline">Cek booking</Link></footer>
     </main>
   )
