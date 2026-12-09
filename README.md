@@ -8,7 +8,7 @@ RADEN KOST is an Indonesian-language front-desk and property-management app for 
 - **Repository:** https://github.com/keuanganibsin-blip/raden-kost-app
 - **Database and authentication:** Supabase
 
-The Cloudflare deployment has been migrated and login has been verified. Existing room, booking, and payment data were confirmed intact after the migration. Keep the Netlify deployment available as a fallback.
+The Cloudflare deployment has been migrated and login has been verified. Verify the active Worker version in the Cloudflare dashboard after each release.
 
 ## Room inventory
 
