@@ -355,7 +355,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
         }
       }
     }
-  }, [now, ready, commit])
+  }, [now, ready, commit, commitLocal])
 
   const dismissAlert = React.useCallback(
     (id: string) => {
@@ -366,7 +366,7 @@ export function PmsProvider({ children }: { children: React.ReactNode }) {
       })
       setAlertQueue((q) => q.filter((x) => x !== id))
     },
-    [commit],
+    [commitLocal],
   )
 
   const clearAlertsFor = (alerts: CheckoutAlert[], bookingId: string) => {
