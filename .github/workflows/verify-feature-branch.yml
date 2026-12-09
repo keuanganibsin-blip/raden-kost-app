@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feat/supabase-client-bootstrap
+      - 'feature/**'
 permissions:
   contents: read
 jobs:
@@ -21,3 +21,4 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
       - run: pnpm typecheck
+      - run: pnpm test
