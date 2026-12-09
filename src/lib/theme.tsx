@@ -1,27 +1,22 @@
 import * as React from 'react'
 
-type Theme = 'light' | 'dark'
+type Theme = 'dark'
 type ThemeContextValue = { theme: Theme; setTheme: (theme: Theme) => void; toggleTheme: () => void }
 const ThemeContext = React.createContext<ThemeContextValue | null>(null)
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = React.useState<Theme>('light')
-  const firstRender = React.useRef(true)
-
   React.useEffect(() => {
-    if (firstRender.current) {
-      firstRender.current = false
-      if (window.localStorage.getItem('raden-kost-theme') === 'dark') {
-        setTheme('dark')
-        return
-      }
-    }
-    document.documentElement.classList.toggle('dark', theme === 'dark')
-    document.documentElement.style.colorScheme = theme
-    window.localStorage.setItem('raden-kost-theme', theme)
-  }, [theme])
+    document.documentElement.classList.add('dark')
+    document.documentElement.style.colorScheme = 'dark'
+    window.localStorage.setItem('raden-kost-theme', 'dark')
+  }, [])
 
-  const value = React.useMemo(() => ({ theme, setTheme, toggleTheme: () => setTheme((current) => current === 'light' ? 'dark' : 'light') }), [theme])
+  const value = React.useMemo<ThemeContextValue>(() => ({
+    theme: 'dark',
+    setTheme: () => undefined,
+    toggleTheme: () => undefined,
+  }), [])
+
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
 }
 
