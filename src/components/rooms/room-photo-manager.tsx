@@ -43,6 +43,11 @@ export function RoomPhotoManager({ roomId }: { roomId: string }) {
 
     setUploading(true)
     const client = getSupabaseBrowserClient()
+    const { data: authData, error: authError } = await client.auth.getUser()
+    if (authError || !authData.user) {
+      toast.error('Sesi login tidak ditemukan. Silakan masuk kembali.')
+      return
+    }
     let uploaded = 0
     try {
       for (const file of files) {
@@ -58,6 +63,7 @@ export function RoomPhotoManager({ roomId }: { roomId: string }) {
           room_id: roomId,
           storage_path: path,
           sort_order: images.length + uploaded,
+          created_by: authData.user.id,
         })
         if (rowError) {
           await client.storage.from('room-photos').remove([path])
