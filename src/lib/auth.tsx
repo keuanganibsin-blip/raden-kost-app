@@ -40,8 +40,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       client = getSupabaseBrowserClient()
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Konfigurasi Supabase tidak tersedia.')
-      setLoading(false)
+      queueMicrotask(() => {
+        if (!mounted) return
+        setError(cause instanceof Error ? cause.message : 'Konfigurasi Supabase tidak tersedia.')
+        setLoading(false)
+      })
       return
     }
 
