@@ -29,7 +29,7 @@ function Dashboard() {
   const dueNow = active.filter((b) => new Date(b.checkOut).getTime() - now <= FIVE_MIN)
   const todayKey = now ? jakartaDayKey(new Date(now)) : ''
   const arrivalsToday = bookings.filter((b) => b.status === 'reserved' && jakartaDayKey(b.checkIn) === todayKey)
-  const rev = revenueSummary(payments, now || Date.now())
+  const rev = revenueSummary(payments, now)
   const max7 = Math.max(...rev.last7.map((d) => d.total), 1)
   const monthMethodTotal = rev.byMethod.cash + rev.byMethod.transfer + rev.byMethod.qris
   const recentPayments = payments.toSorted((a, b) => b.paidAt.localeCompare(a.paidAt)).slice(0, 5)
