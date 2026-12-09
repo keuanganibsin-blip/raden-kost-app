@@ -28,7 +28,7 @@ const dayEnd = (value: string) => dayStart(value) + 24 * 60 * 60 * 1000
 
 function ReportsPage() {
   const { ready, payments, bookings, rooms, now } = usePms()
-  const today = jakartaDayKey(new Date(now || Date.now()))
+  const today = jakartaDayKey(new Date(now))
   const [period, setPeriod] = React.useState<Period>('month')
   const [from, setFrom] = React.useState(today.slice(0, 7) + '-01')
   const [to, setTo] = React.useState(today)
@@ -37,7 +37,7 @@ function ReportsPage() {
 
   const range = React.useMemo(() => {
     if (period === 'today') return { start: dayStart(today), end: dayEnd(today) }
-    if (period === '7days') return { start: dayStart(jakartaDayKey(new Date((now || Date.now()) - 6 * 86400000))), end: dayEnd(today) }
+    if (period === '7days') return { start: dayStart(jakartaDayKey(new Date(now - 6 * 86400000))), end: dayEnd(today) }
     if (period === 'month') return { start: dayStart(today.slice(0, 7) + '-01'), end: dayEnd(today) }
     return { start: dayStart(from), end: dayEnd(to) }
   }, [period, today, from, to, now])

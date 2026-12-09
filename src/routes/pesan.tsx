@@ -126,7 +126,11 @@ function PublicBookingPage() {
     }
   }, [checkIn, checkOut, selectedRoomId])
 
-  React.useEffect(() => { void loadRooms() }, [loadRooms])
+  React.useEffect(() => {
+    let active = true
+    queueMicrotask(() => { if (active) void loadRooms() })
+    return () => { active = false }
+  }, [loadRooms])
 
   const submit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()

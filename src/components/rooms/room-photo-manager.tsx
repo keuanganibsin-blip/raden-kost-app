@@ -29,7 +29,11 @@ export function RoomPhotoManager({ roomId }: { roomId: string }) {
     setLoading(false)
   }, [roomId])
 
-  React.useEffect(() => { void load() }, [load])
+  React.useEffect(() => {
+    let active = true
+    queueMicrotask(() => { if (active) void load() })
+    return () => { active = false }
+  }, [load])
 
   const upload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? [])

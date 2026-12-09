@@ -20,6 +20,7 @@ import { ROOM_STATUS } from '@/lib/room-status'
 import type { RentalType, RoomStatus, RoomType } from '@/lib/types'
 import { cn } from '@/lib/utils'
 import { RoomPhotoManager } from '@/components/rooms/room-photo-manager'
+import { buildRoomUpdate } from '@/lib/room-update'
 
 export const Route = createFileRoute('/kamar')({
   head: () => ({ meta: [{ title: 'Kamar & Tarif — RADEN KOST' }] }),
@@ -69,7 +70,11 @@ function RoomsPage() {
     setReady(true)
   }, [])
 
-  React.useEffect(() => { void loadRooms() }, [loadRooms])
+  React.useEffect(() => {
+    let active = true
+    queueMicrotask(() => { if (active) void loadRooms() })
+    return () => { active = false }
+  }, [loadRooms])
 
   return (
     <div className="mx-auto max-w-content">
@@ -110,30 +115,22 @@ function RoomsPage() {
         )}
       </div>
       <p className="mt-3 text-xs text-muted-foreground">Perubahan tarif hanya berlaku untuk booking baru. Booking yang sudah tercatat tetap memakai tarif saat transaksi dibuat.</p>
-      <RoomEditDialog room={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await loadRooms(); await refresh() }} />
+      <RoomEditDialog key={editing?.id ?? 'closed'} room={editing} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); await loadRooms(); await refresh() }} />
     </div>
   )
 }
 
 function RoomEditDialog({ room, onClose, onSaved }: { room: DbRoom | null; onClose: () => void; onSaved: () => Promise<void> }) {
-  const [number, setNumber] = React.useState('')
-  const [type, setType] = React.useState<RoomType>('REGULER')
-  const [floor, setFloor] = React.useState('1')
-  const [facilities, setFacilities] = React.useState('')
-  const [note, setNote] = React.useState('')
-  const [rates, setRates] = React.useState<Record<RentalType, string>>({ hourly: '', daily: '', weekly: '', monthly: '' })
+  const [number, setNumber] = React.useState(room?.room_number ?? '')
+  const [type, setType] = React.useState<RoomType>(room?.room_type ?? 'REGULER')
+  const [floor, setFloor] = React.useState(String(room?.floor ?? 1))
+  const [facilities, setFacilities] = React.useState((room?.facilities ?? []).join(', '))
+  const [note, setNote] = React.useState(room?.note ?? '')
+  const [rates, setRates] = React.useState<Record<RentalType, string>>(() => {
+    const initial = room ? toRates(room) : { hourly: 0, daily: 0, weekly: 0, monthly: 0 }
+    return { hourly: String(initial.hourly), daily: String(initial.daily), weekly: String(initial.weekly), monthly: String(initial.monthly) }
+  })
   const [saving, setSaving] = React.useState(false)
-
-  React.useEffect(() => {
-    if (!room) return
-    const r = toRates(room)
-    setNumber(room.room_number)
-    setType(room.room_type)
-    setFloor(String(room.floor))
-    setFacilities((room.facilities ?? []).join(', '))
-    setNote(room.note ?? '')
-    setRates({ hourly: String(r.hourly), daily: String(r.daily), weekly: String(r.weekly), monthly: String(r.monthly) })
-  }, [room])
 
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -148,20 +145,30 @@ function RoomEditDialog({ room, onClose, onSaved }: { room: DbRoom | null; onClo
       return
     }
     setSaving(true)
-    const { error } = await getSupabaseBrowserClient().from('rooms').update({
-      room_number: number.trim(),
-      room_type: type,
+    const updates = buildRoomUpdate({
+      originalRoomNumber: room.room_number,
+      roomNumber: number,
+      roomType: type,
       floor: Number(floor),
       facilities: facilities.split(',').map((v) => v.trim()).filter(Boolean),
       note: note.trim() || null,
-      rate_hourly: parsed.hourly,
-      rate_daily: parsed.daily,
-      rate_weekly: parsed.weekly,
-      rate_monthly: parsed.monthly,
-    }).eq('id', room.id)
+      rates: parsed,
+    })
+    const { data, error } = await getSupabaseBrowserClient()
+      .from('rooms')
+      .update(updates)
+      .eq('id', room.id)
+      .select('id')
+      .maybeSingle()
     setSaving(false)
     if (error) {
-      toast.error(`Gagal menyimpan: ${error.message}`)
+      toast.error(error.code === '23505'
+        ? 'Nomor kamar sudah digunakan oleh kamar lain. Periksa kembali nomor kamar.'
+        : `Gagal menyimpan: ${error.message}`)
+      return
+    }
+    if (!data) {
+      toast.error('Kamar tidak ditemukan atau perubahan tidak dapat disimpan. Muat ulang data kamar lalu coba lagi.')
       return
     }
     toast.success(`Detail kamar ${number.trim()} berhasil disimpan`)
