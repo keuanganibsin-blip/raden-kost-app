@@ -71,8 +71,8 @@ function CheckBookingPage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#f7f8fb] text-[#15213e]">
-      <header className="border-b border-[#e5e9f1] bg-white">
+    <main className="public-page min-h-screen bg-background text-foreground">
+      <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-3xl items-center justify-between px-4 py-4 sm:px-6">
           <BrandLogo />
           <Link to="/pesan" className="text-sm font-semibold text-[#1b3a8c] hover:underline">Booking kamar</Link>

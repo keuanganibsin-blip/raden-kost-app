@@ -3,7 +3,6 @@ import { KeyRound, LoaderCircle, Mail } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { ThemeToggle } from '@/components/theme-toggle'
 import { useAuth } from '@/lib/auth'
 
 const logoSrc = '/raden-kost-logo.svg'
@@ -26,7 +25,6 @@ export function LoginScreen() {
 
   return (
     <main className="relative grid min-h-screen place-items-center bg-background px-4 py-10 text-foreground">
-      <ThemeToggle className="absolute top-5 right-5" />
       <section className="w-full max-w-md rounded-2xl border border-border bg-card p-7 text-card-foreground shadow-2xl sm:p-9">
         <img src={logoSrc} alt="Logo RADEN KOST — Sewa Kos Harian" className="mx-auto mb-6 w-56 max-w-full rounded-xl" />
         <h1 className="text-2xl font-extrabold tracking-tight">Masuk ke RADEN KOST</h1>

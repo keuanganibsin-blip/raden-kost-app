@@ -3,7 +3,6 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { Bell, LogOut, Menu, Plus } from 'lucide-react'
 
 import { BrandLogo, BrandMark } from '@/components/brand-logo'
-import { ThemeToggle } from '@/components/theme-toggle'
 import { BookingDialog } from '@/components/bookings/booking-dialog'
 import { CheckoutAlertDialog } from '@/components/checkout-alert'
 import { RoomDetailSheet } from '@/components/rooms/room-detail-sheet'
@@ -77,7 +76,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <div className="flex h-16 items-center gap-3 px-4 sm:px-6">
             <Link to="/" className="flex items-center gap-2 lg:hidden" aria-label="RADEN KOST — Dashboard"><BrandMark className="size-8" /><span className="text-sm font-extrabold tracking-[0.16em]">RADEN KOST</span></Link>
             <div className="hidden min-w-0 lg:block"><div className="text-xs font-medium text-muted-foreground">{now ? formatLongDate(new Date(now)) : ' '}</div><div className="text-sm font-semibold">{now ? `${formatTime(new Date(now).toISOString())} WIB` : ' '}<span className="ml-2 font-normal text-muted-foreground">· Asia/Jakarta</span></div></div>
-            <div className="ml-auto flex items-center gap-2"><ThemeToggle /><Button onClick={() => openBooking(null)} className="hidden sm:inline-flex"><Plus /> Booking Baru</Button><AlertBell /></div>
+            <div className="ml-auto flex items-center gap-2"><Button onClick={() => openBooking(null)} className="hidden sm:inline-flex"><Plus /> Booking Baru</Button><AlertBell /></div>
           </div>
         </header>
         <main className="px-4 pt-5 pb-28 sm:px-6 lg:pb-10">{children}</main>
