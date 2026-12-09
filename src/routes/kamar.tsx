@@ -70,7 +70,11 @@ function RoomsPage() {
     setReady(true)
   }, [])
 
-  React.useEffect(() => { void loadRooms() }, [loadRooms])
+  React.useEffect(() => {
+    let active = true
+    queueMicrotask(() => { if (active) void loadRooms() })
+    return () => { active = false }
+  }, [loadRooms])
 
   return (
     <div className="mx-auto max-w-content">
